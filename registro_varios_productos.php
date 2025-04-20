@@ -116,7 +116,7 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Registrar Productos</title>
+    <title>Document</title>
     <link href="https://unpkg.com/boxicons@2.1.4/css/boxicons.min.css" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/select2@4.0.13/dist/css/select2.min.css" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.2.0/dist/css/bootstrap.min.css" rel="stylesheet">
@@ -126,7 +126,7 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
 </head>
 </head>
 <body>
-<aside class="aside active" id="aside">
+    <aside class="aside active" id="aside">
         <div class="head">
             <div class="profile">
                 <img src="style/images/logo_gestion.png" alt="Gestión de Inventario - Logo">
@@ -135,36 +135,54 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
             <i class='bx bx-menu' id="menu"></i>
         </div>
         <div class="options">
-            <a id="" href="ver_ventas.php">
+            <a id="" href="ver_ventas.php" class="my-tooltip" data-tooltip="Ventas">
                 <div>
                     <i class='bx bx-receipt'></i>
                     <span class="option">Ventas</span>
                 </div>
             </a>
 
-            <a id="" href="ver_productos.php">
+            <a id="" href="ver_productos.php" class="my-tooltip" data-tooltip="Productos">
                 <div>
                     <i class='bx bx-package'></i>
                     <span class="option">Productos</span>
                 </div>
             </a>
 
-            <a id="" href="ver_categorias.php">
+            <a id="" href="ver_categorias.php" class="my-tooltip" data-tooltip="Categorias">
                 <div>
                     <i class='bx bx-category-alt'></i>
                     <span class="option">Categorias</span>
                 </div>
             </a>
 
-            <a id="" href="ver_clientes.php">
+            <a id="" href="ver_clientes.php" class="my-tooltip" data-tooltip="Clientes">
                 <div>
-                    <i class='bx bxs-user-account'></i>
+                    <i class='bx bx-group'></i>
                     <span class="option">Clientes</span>
                 </div>
             </a>
+
+            <?php if ($_SESSION['rol'] === 'superadmin' || $_SESSION['rol'] === 'administrador') : ?>
+                <a id="" href="ver_compras_proveedores.php" class="my-tooltip" data-tooltip="Compras">
+                    <div>
+                        <i class='bx bxs-package'></i>
+                        <span class="option">Compras Porveedores</span>
+                    </div>
+                </a>
+            <?php endif; ?>
+
+            <?php if ($_SESSION['rol'] === 'superadmin' || $_SESSION['rol'] === 'administrador') : ?>
+                <a id="" href="ver_proveedores.php" class="my-tooltip" data-tooltip="Proveedores">
+                    <div>
+                        <i class='bx bxs-truck'></i>
+                        <span class="option">Proveedores</span>
+                    </div>
+                </a>
+            <?php endif; ?>
             
             <?php if ($_SESSION['rol'] === 'superadmin' || $_SESSION['rol'] === 'administrador') : ?>
-                <a id="" href="ver_usuarios.php">
+                <a id="" href="ver_usuarios.php" class="my-tooltip" data-tooltip="Usuarios">
                     <div>
                         <i class='bx bx-user'></i>
                         <span class="option">Usuarios</span>
@@ -172,7 +190,7 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
                 </a>
             <?php endif; ?>
 
-            <a class="links" href="logout.php">
+            <a class="links my-tooltip" href="logout.php"  data-tooltip="Cerrar sesión">
                 <div>
                     <i class='bx bx-log-out'></i>
                     <span class="option">Cerrar sesión</span>

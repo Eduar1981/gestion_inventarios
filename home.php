@@ -57,7 +57,7 @@ $total_mes = $pdo->query($sql_mes)->fetch(PDO::FETCH_ASSOC)['total'] ?? 0;
 </head>
 <body>
 
-<aside class="aside active" id="aside">
+    <aside class="aside active" id="aside">
         <div class="head">
             <div class="profile">
                 <img src="style/images/logo_gestion.png" alt="Gestión de Inventario - Logo">
@@ -95,19 +95,10 @@ $total_mes = $pdo->query($sql_mes)->fetch(PDO::FETCH_ASSOC)['total'] ?? 0;
             </a>
 
             <?php if ($_SESSION['rol'] === 'superadmin' || $_SESSION['rol'] === 'administrador') : ?>
-                <a id="" href="ver_proveedores.php">
+                <a id="" href="ver_creditos.php" class="tooltip" data-tooltip="Creditos">
                     <div>
-                        <i class='bx bxs-truck'></i>
-                        <span class="option">Proveedores</span>
-                    </div>
-                </a>
-            <?php endif; ?>
-            
-            <?php if ($_SESSION['rol'] === 'superadmin' || $_SESSION['rol'] === 'administrador') : ?>
-                <a id="" href="ver_proveedores.php" class="tooltip" data-tooltip="Proveedores">
-                    <div>
-                        <i class='bx bxs-truck'></i>
-                        <span class="option">Proveedores</span>
+                        <i class='bx bx-wallet'></i>
+                        <span class="option">Creditos</span>
                     </div>
                 </a>
             <?php endif; ?>
@@ -117,6 +108,15 @@ $total_mes = $pdo->query($sql_mes)->fetch(PDO::FETCH_ASSOC)['total'] ?? 0;
                     <div>
                         <i class='bx bxs-package'></i>
                         <span class="option">Compras Porveedores</span>
+                    </div>
+                </a>
+            <?php endif; ?>
+
+            <?php if ($_SESSION['rol'] === 'superadmin' || $_SESSION['rol'] === 'administrador') : ?>
+                <a id="" href="ver_proveedores.php" class="tooltip" data-tooltip="Proveedores">
+                    <div>
+                        <i class='bx bxs-truck'></i>
+                        <span class="option">Proveedores</span>
                     </div>
                 </a>
             <?php endif; ?>

@@ -1,0 +1,38 @@
+# 🛡️ Archivos de configuración sensibles
+pdo.php
+config.php
+.env
+
+# 📦 Carpetas temporales o generadas
+node_modules/
+vendor/
+*.log
+*.tmp
+*.cache
+
+# 📤 Archivos de sesión o depuración
+*.log
+debug_ventas.log
+session_*.json
+
+# 📂 Carpeta del sistema operativo o IDE
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+
+# 📤 Backups o archivos exportados
+*.sql
+*.zip
+*.rar
+
+# 📊 Reportes o archivos generados
+*.pdf
+*.docx
+exportaciones/
+informes/
+
+# 🚫 Carpeta de logs de Git
+.git/
+temp/
+uploads/

@@ -6,6 +6,9 @@ document.addEventListener("DOMContentLoaded", function () {
     }
 
     let carrito = JSON.parse(localStorage.getItem("carrito")) || [];
+    let plazoCreditoSeleccionado = null;
+    let observacionesCredito = "";
+
     const buscarProducto = document.getElementById("buscarProducto");
     const sugerencias = document.getElementById("sugerencias");
     const nombreProducto = document.getElementById("nombreProducto");
@@ -21,6 +24,8 @@ document.addEventListener("DOMContentLoaded", function () {
     const totalVentaResumen = document.getElementById("totalVenta");
     const totalItems = document.getElementById("total_items");
     const documentoOperador = document.getElementById("documento_operador");
+    let documentoCliente = null; // Cliente real o consumidor final
+
     
     // Nuevos elementos para el descuento
     const campoDescuento = document.getElementById("campoDescuento");
@@ -29,6 +34,79 @@ document.addEventListener("DOMContentLoaded", function () {
     const subtotalAntesDescuento = document.getElementById("subtotalAntesDescuento");
     const valorDescuento = document.getElementById("valorDescuento");
     const totalConDescuento = document.getElementById("totalConDescuento");
+
+    const buscarDocumentoCliente = document.getElementById("buscarDocumentoCliente");
+    const sugerenciasCliente = document.getElementById("sugerenciasCliente");
+    const tablaDatosCliente = document.getElementById("tablaDatosCliente");
+    const datosClienteEncontrado = document.getElementById("datosClienteEncontrado");
+    const botonRegistrarCliente = document.getElementById("botonRegistrarCliente");
+
+    let timeoutBuscarCliente = null;
+
+    // Buscar cliente por documento con sugerencias dinámicas
+    buscarDocumentoCliente.addEventListener("input", function () {
+        const query = buscarDocumentoCliente.value.trim();
+
+        if (timeoutBuscarCliente) clearTimeout(timeoutBuscarCliente);
+
+        if (query.length < 3) {
+            sugerenciasCliente.innerHTML = "";
+            sugerenciasCliente.style.display = "none";
+            return;
+        }
+
+        timeoutBuscarCliente = setTimeout(() => {
+            fetch(`buscar_cliente.php?query=${encodeURIComponent(query)}`)
+                .then(res => res.json())
+                .then(data => {
+                    sugerenciasCliente.innerHTML = "";
+
+                    if (data.length === 0 || data.error) {
+                        sugerenciasCliente.innerHTML = "<div style='padding:10px;'>❌ Cliente no encontrado.</div>";
+                        sugerenciasCliente.style.display = "block";
+                        return;
+                    }
+
+                    sugerenciasCliente.style.display = "block";
+
+                    data.forEach(cliente => {
+                        const div = document.createElement("div");
+                        div.classList.add("sugerencia");
+                        div.textContent = `${cliente.documento} - ${cliente.nombre} ${cliente.apellido}`;
+                        div.style.padding = "10px";
+                        div.style.cursor = "pointer";
+                        div.style.borderBottom = "1px solid #ccc";
+                        div.addEventListener("click", () => {
+                            seleccionarClienteCredito(cliente);
+                            sugerenciasCliente.style.display = "none";
+                        });
+
+                        sugerenciasCliente.appendChild(div);
+                    });
+                })
+                .catch(err => {
+                    sugerenciasCliente.innerHTML = "<div style='padding:10px;'>❌ Error al buscar cliente.</div>";
+                    sugerenciasCliente.style.display = "block";
+                    console.error(err);
+                });
+        }, 300);
+    });
+
+    // Función que selecciona cliente y lo muestra
+    function seleccionarClienteCredito(cliente) {
+        documentoCliente = cliente.documento;
+
+        tablaDatosCliente.innerHTML = "";
+        for (const campo in cliente) {
+            const fila = document.createElement("tr");
+            fila.innerHTML = `<td><strong>${campo}</strong></td><td>${cliente[campo]}</td>`;
+            tablaDatosCliente.appendChild(fila);
+        }
+
+        datosClienteEncontrado.style.display = "block";
+        botonRegistrarCliente.style.display = "none";
+    }
+
 
     function formatNumber(value) {
         let number = parseInt(value.replace(/[^0-9]/g, ""), 10);
@@ -203,6 +281,12 @@ document.addEventListener("DOMContentLoaded", function () {
             return;
         }
 
+        if (!documentoCliente) {
+            alert("Debes registrar el documento del cliente antes de agregar productos.");
+            document.getElementById("modalSeleccionCliente").style.display = "block";
+            return;
+        }
+        
         carrito.push({ cont_producto, nombre, cantidad, precio });
         actualizarCarrito();
 
@@ -228,9 +312,10 @@ document.addEventListener("DOMContentLoaded", function () {
     };
 
     metodoPago.addEventListener("change", function () {
-        if (metodoPago.value === "efectivo") {
+        const metodo = metodoPago.value;
+    
+        if (metodo === "efectivo") {
             campoRecibido.style.display = "block";
-            // Mostrar siempre el campo de descuento independientemente del método
             campoDescuento.style.display = "block";
             resumenDescuento.style.display = "block";
             inputRecibido.value = "";
@@ -238,14 +323,33 @@ document.addEventListener("DOMContentLoaded", function () {
             actualizarDescuento();
         } else {
             campoRecibido.style.display = "none";
-            // Mantener visible el campo de descuento para otros métodos
             campoDescuento.style.display = "block";
             resumenDescuento.style.display = "block";
             campoCambio.style.display = "none";
             inputRecibido.value = "";
             actualizarDescuento();
         }
+    
+        // 🔐 Si selecciona "Crédito"
+        if (metodo === "credito") {
+            // ✅ Mostrar directamente el modal de crédito
+            document.getElementById("modalCreditoCliente").style.display = "block";
+            
+            
+    
+            // 🔐 No permitir consumidor final con crédito
+            if (documentoCliente === "22222222222") {
+                alert("❌ No se permite venta a crédito con Consumidor Final. Selecciona un cliente real.");
+                metodoPago.value = "";
+                return;
+            }
+    
+            // ✅ Mostrar el modal para configurar el crédito
+            document.getElementById("modalCreditoCliente").style.display = "block";
+        }
     });
+    
+    
 
     // Evento para el input del descuento
     inputDescuento.addEventListener("input", function() {
@@ -305,6 +409,25 @@ document.addEventListener("DOMContentLoaded", function () {
         }, 300);
     });
 
+    document.getElementById("confirmarCreditoVenta").addEventListener("click", function () {
+        const plazo = document.getElementById("plazoCredito").value;
+        const obs = document.getElementById("observacionesCredito").value.trim();
+    
+        if (!documentoCliente) {
+            alert("Debes seleccionar un cliente válido para venta a crédito.");
+            return;
+        }
+    
+        // ✅ Observación opcional: si está vacía, usamos texto por defecto
+        observacionesCredito = obs.length > 0 ? obs : "Sin observaciones";
+    
+        plazoCreditoSeleccionado = parseInt(plazo);
+    
+        document.getElementById("modalCreditoCliente").style.display = "none";
+        alert("✅ Datos de crédito registrados. Ahora puedes finalizar la venta.");
+    });
+    
+    
     document.getElementById("finalizarCompra").addEventListener("click", function () {
         if (carrito.length === 0) {
             alert("El carrito está vacío.");
@@ -355,25 +478,49 @@ document.addEventListener("DOMContentLoaded", function () {
             alert("Error: No se ha podido obtener el documento del operador.");
             return;
         }
+
+        // Mostrar modal si aún no hay documento de cliente asignado
+        if (!documentoCliente) {
+            document.getElementById("modalSeleccionCliente").style.display = "block";
+            return;
+        }
+
         
+        // Preparar datos para enviar
+        let bodyData = {
+            productos: carrito,
+            metodo_pago: metodo,
+            documento_operador: documento,
+            estado: "activo",
+            recibido: recibido,
+            cambio: cambio,
+            descuento_porcentaje: descuento,
+            total_original: totalOriginal,
+            total_con_descuento: totalPagar,
+            documento_cliente: documentoCliente
+        };
+
+        // 👉 Si es crédito, agrega los datos necesarios
+        if (metodo === "credito") {
+            if (!plazoCreditoSeleccionado || !observacionesCredito) {
+                alert("Faltan los datos del crédito. Por favor verifica el plazo y las observaciones.");
+                return;
+            }
+
+            bodyData.plazo_credito = plazoCreditoSeleccionado;
+            bodyData.observaciones = observacionesCredito;
+        }
+
         fetch("registrar_venta.php", {
             method: "POST",
-            headers: { 
+            headers: {
                 "Content-Type": "application/json",
                 "Accept": "application/json"
             },
-            body: JSON.stringify({
-                productos: carrito,
-                metodo_pago: metodo,
-                documento_operador: documento,
-                estado: "activo",
-                recibido: recibido,
-                cambio: cambio,
-                descuento_porcentaje: descuento,
-                total_original: totalOriginal,
-                total_con_descuento: totalPagar
-            })
+            body: JSON.stringify(bodyData)
         })
+
+        
         .then(response => response.json())
         .then(data => {
             if (data.success) {
@@ -390,6 +537,68 @@ document.addEventListener("DOMContentLoaded", function () {
             alert("Error al procesar la venta. Por favor, intente nuevamente.");
         });
     });
+
+    // Botón Cliente identificado (real)
+    document.getElementById("btnClienteReal").addEventListener("click", function () {
+        const docIngresado = prompt("🧾 Escribe el número de documento del cliente (Ej: 123456789 o NIT 900123456-7):");
+    
+        if (!docIngresado || docIngresado.trim() === "") {
+            alert("❌ Debes escribir el documento del cliente para continuar.");
+            return;
+        }
+    
+        const docCliente = docIngresado.trim();
+    
+        // ✅ Validar formato: entre 6 y 15 caracteres, solo números y un guion opcional
+        const formatoValido = /^[0-9]{6,14}-[0-9]$|^[0-9]{6,15}$/;
+    
+        if (!formatoValido.test(docCliente)) {
+            alert("❌ El documento debe tener entre 6 y 15 caracteres y solo puede incluir números y, opcionalmente, un guion (Ej: 900123456-7).");
+            return;
+        }
+    
+        // 🔍 Buscar cliente en la BD
+        fetch(`buscar_cliente.php?documento=${docCliente}`)
+            .then(response => response.json())
+            .then(data => {
+                if (data.error) {
+                    alert("⚠ Cliente no registrado. Se tomará el documento como nuevo.");
+                } else {
+                    alert(`✅ Cliente encontrado: ${data.nombre} ${data.apellido}`);
+                }
+    
+                documentoCliente = docCliente; // Asignar el documento válido
+                document.getElementById("modalSeleccionCliente").style.display = "none";
+            })
+            .catch(error => {
+                console.error(error);
+                alert("❌ Error al verificar el cliente.");
+            });
+    });
+    
+    
+
+    // Botón Consumidor Final
+    document.getElementById("btnClienteGenerico").addEventListener("click", function () {
+        documentoCliente = "22222222222"; // Cliente genérico oficial
+        alert("🧾 Se usará 'Consumidor Final' para esta venta.");
+        document.getElementById("modalSeleccionCliente").style.display = "none";
+    });
+    
+
+    // Cancelar modal
+    document.getElementById("cerrarModalSeleccion").addEventListener("click", function () {
+        document.getElementById("modalSeleccionCliente").style.display = "none";
+    });
+
     
     actualizarCarrito();
+
+    setTimeout(() => {
+        if (!documentoCliente) {
+            alert("Antes de comenzar, por favor ingresa el documento del cliente o selecciona 'Consumidor Final'.");
+            document.getElementById("modalSeleccionCliente").style.display = "block";
+        }
+    }, 100); // Delay breve para que cargue el HTML antes
+    
 });

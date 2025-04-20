@@ -143,6 +143,7 @@
                         <option value="efectivo">EFECTIVO</option>
                         <option value="nequi">NEQUI</option>
                         <option value="transferencia">TRANSFERENCIA</option>
+                        <option value="credito">CREDITO</option>
                     </select>
 
                     </div>
@@ -172,13 +173,68 @@
                         <p>Cambio: <span id="cambio">0.00</span></p>
                     </div>
 
-                    
-                
             </div>
 
             <button id="finalizarCompra" tabindex="5">CONFIRMAR</button>
            
         </section>
+
+        <!-- Modal de Selección Cliente -->
+        <div id="modalSeleccionCliente" class="modal" style="display: none;">
+            <div class="modal-content">
+                <h3>¿Quién realiza la compra?</h3>
+                <button id="btnClienteReal">Cliente identificado</button>
+                <button id="btnClienteGenerico">Consumidor Final</button>
+                <button id="cerrarModalSeleccion">Cancelar</button>
+            </div>
+        </div>
+
+        <!-- Modal Cliente Crédito -->
+        <div id="modalCreditoCliente" class="modal" style="display: none;">
+            <div class="modal-content">
+                <h3>Datos del Cliente para Crédito</h3>
+
+                <!-- Buscar cliente -->
+                <input type="text" id="buscarDocumentoCliente" placeholder="Ej: 1234567890" autocomplete="off">
+                <div id="sugerenciasCliente" class="sugerencias"></div>
+
+
+                <!-- Información encontrada -->
+                <div id="datosClienteEncontrado" style="display: none; margin-top: 10px;">
+                    <h4>Cliente encontrado:</h4>
+                    <table border="1" cellpadding="5">
+                        <tbody id="tablaDatosCliente">
+                            <!-- Aquí se llenarán los datos por JS -->
+                        </tbody>
+                    </table>
+                    <button id="actualizarClienteBtn">Actualizar datos del cliente</button>
+                </div>
+
+                <!-- Botón para registrar si no existe -->
+                <div id="botonRegistrarCliente" style="display: none; margin-top: 10px;">
+                    <p>⚠ Cliente no encontrado.</p>
+                    <button id="abrirRegistroCliente">Registrar cliente</button>
+                </div>
+
+                <!-- Selección del plazo del crédito -->
+                <label for="plazoCredito">Plazo del Crédito (días):</label>
+                <select id="plazoCredito">
+                    <option value="">Elige una Opción</option>
+                    <option value="15">15 días</option>
+                    <option value="30">30 días</option>
+                    <option value="60">60 días</option>
+                    <option value="90">90 días</option>
+                </select>
+
+                <!-- Observaciones -->
+                <label for="observacionesCredito">Observaciones:</label>
+                <textarea id="observacionesCredito" rows="3" placeholder="Observaciones para el crédito..."></textarea>
+
+                <button id="confirmarCreditoVenta">Confirmar Datos del Crédito</button>
+                <button id="cerrarModalCredito">Cancelar</button>
+            </div>
+        </div>
+
 
     </main>
     <script src="js/reconocer_rol.js"></script>

@@ -90,103 +90,108 @@ function formatoCOP(valor) {
     }).format(valor);
 };
 
-/* Este bloque controla la funcionalidad del buscador, mostrar sugerencias */
-$(document).ready(function() {
+/* Script para buscar y mostrar sugerencias de facturas de compra */
+$(document).ready(function () {
+    /* console.log("✅ Script cargado"); */
 
-    // 1. Búsqueda dinámica
-    $("#buscarFactura").on("keyup", function() {
+    // 1. Búsqueda dinámica de facturas
+    $("#buscarFactura").on("keyup", function () {
         let query = $(this).val().trim();
-        
-        if (query.length >= 3) {
+        /* console.log("🔍 Input detectado:", query); */
+
+        if (query.length >= 3 || query.length === 0) {
             $.ajax({
                 url: "buscar_facturas_compras.php",
                 type: "GET",
                 data: { q: query },
                 dataType: "json",
-                success: function(data) {
+                success: function (data) {
                     let tablaFacturas = $("#tablaFacturas");
                     tablaFacturas.empty();
-                    
-                    if (data.length > 0) {
+
+                    if (Array.isArray(data) && data.length > 0) {
                         data.forEach(fact => {
                             tablaFacturas.append(`
-                                <tr id="fila_${fact.cont_fact_compra}">
-                                    <td>${fact.nombre}</td>
-                                    <td>${fact.celular}</td>
-                                    <td>${fact.correo}</td>
+                                <tr>
+                                    <td>${fact.nom_comercial}</td>
+                                    <td>${fact.fecha_compra}</td>
+                                    <td>${fact.num_fact_comp}</td>
                                     <td>
-                                        <a href="editar_fact_compra.php?cont_fact_compra=${fact.cont_fact_compra}">
-                                            <i class="lni lni-pencil"></i>
-                                        </a>
-                                    </td>
-                                    <td>
-                                        <a href="eliminar_fact_compra.php?cont_fact_compra=${fact.cont_fact_compra}" title="Eliminar" onclick="return confirm('¿Estás seguro de que deseas eliminar esta factura?');">
-                                            <i class="lni lni-trash-can"></i>
-                                        </a>
-                                    </td>
-                                    <td>
-                                        <a href="#" class="verMasFactComp" data-id="${fact.cont_fact_compra}">
-                                            <i class='bx bx-plus-circle'></i>
-                                        </a>
+                                        <a class="verMasFactComp" data-id="${fact.cont_fact_compra}">
+                                        <i class='bx bx-plus-circle' style="font-size: 20px;"></i>
                                     </td>
                                 </tr>
                             `);
                         });
                     } else {
-                        tablaFacturas.append('<tr><td colspan="6">No se encontraron facturass</td></tr>');
+                        tablaFacturas.append('<tr><td colspan="4">No se encontraron facturas</td></tr>');
                     }
+                },
+                error: function (xhr, status, error) {
+                    console.error("❌ Error AJAX:", error);
+                    $("#tablaFacturas").html('<tr><td colspan="4">Error al buscar facturas</td></tr>');
                 }
             });
-        } else if (query.length === 0) {
-            $.ajax({
-                url: "buscar_facturas_compras.php",
-                type: "GET",
-                data: { q: "" },
-                dataType: "json",
-                success: function(data) {
-                    const tablaFacturas = $("#tablaFacturas");
-                    tablaFacturas.empty();
-
-                    if (data.length > 0) {
-                        data.forEach(cat => {
-                            tablaFacturas.append(`
-                                <tr id="fila_${fact.cont_fact_compra}">
-                                    <td>${fact.nombre}</td>
-                                    <td>${cat.celular}</td>
-                                    <td>${fact.correo}</td>
-                                    <td>
-                                        <a href="editar_fact_compra.php?cont_fact_compra=${fact.cont_fact_compra}">
-                                            <i class="lni lni-pencil"></i>
-                                        </a>
-                                    </td>
-                                    <td>
-                                        <a href="eliminar_fact_compra.php?cont_fact_compra=${fact.cont_fact_compra}" title="Eliminar" onclick="return confirm('¿Estás seguro de que deseas eliminar esta factura?');">
-                                            <i class="lni lni-trash-can"></i>
-                                        </a>
-                                    </td>
-                                    <td>
-                                        <a href="#" class="verMasFactComp" data-id="${fact.cont_fact_compra}">
-                                            <i class='bx bx-plus-circle'></i>
-                                        </a>
-                                    </td>
-                                </tr>
-                            `);
-                        });
-                    } else {
-                        tablaFacturas.append('<tr><td colspan="6">No se encontraron facturas</td></tr>');
-                    }
-                }
-            });
+        } else {
+            /* console.log("❗ Input con menos de 3 letras, no se hace búsqueda."); */
         }
-
     });
 
     // 2. Delegar el click para ver más (modal)
-    $(document).on("click", ".verMasFactComp", function(e) {
+    $(document).on("click", ".verMasFactComp", function (e) {
         e.preventDefault();
-        const facturaID = $(this).data("id");
-        /* console.log("Abrir modal para factura:", facturaID); */
-        $("#miModal").show(); // Aquí muestras el modal que ya tienes en HTML
+
+        const factura = $(this).data("factura");
+        const proveedor = $(this).data("proveedor");
+        const fechaCompra = $(this).data("fecha-compra");
+        const fechaPago = $(this).data("fecha-pago");
+        const total = $(this).data("precio_compra_total");
+
+        /* console.log("🧾 Factura:", factura);
+        console.log("👤 Proveedor:", proveedor); */
+
+        // Mostrar el modal
+        $("#modalFactura").show(); // Si no usas Bootstrap
+
+        // Rellenar datos del modal
+        $("#facturaTitulo").text(factura);
+        $("#proveedorFactura").text(proveedor);
+        $("#fechaFactura").text(fechaCompra);
+        $("#fechaPagoFactura").text(fechaPago);
+        $("#totalFactura").text(total);
     });
 
+    // 3. Cerrar modal con la X
+    $("#cerrarModal").on("click", function () {
+        $("#modalFactura").hide();
+    });
+
+    // 4. Cerrar modal al hacer clic fuera del contenido
+    $(window).on("click", function (e) {
+        if ($(e.target).is("#modalFactura")) {
+            $("#modalFactura").hide();
+        }
+    });
+});
+
+/* --- Script para descargar PDF del modal de la factura de compra a proveedor --- */
+document.getElementById("btnImprimirFactura").addEventListener("click", function () {
+    const cerrarX = document.getElementById("cerrarModal");
+    cerrarX.style.display = "none"; // 👈 ocultar la X temporalmente
+
+    const elemento = document.getElementById("contenidoFacturaPDF");
+
+    const opciones = {
+        margin:       0.5,
+        filename:     `factura_${document.getElementById("facturaTitulo").textContent}.pdf`,
+        image:        { type: 'jpeg', quality: 0.98 },
+        html2canvas:  { scale: 2 },
+        jsPDF:        { unit: 'in', format: 'letter', orientation: 'portrait' }
+    };
+
+    setTimeout(() => {
+        html2pdf().set(opciones).from(elemento).save().then(() => {
+            cerrarX.style.display = "inline"; // 👈 volver a mostrar después
+        });
+    }, 300);
 });

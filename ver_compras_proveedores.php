@@ -2,7 +2,7 @@
 require 'pdo.php';
 session_start();
 
-// Seguridad
+// Seguridad de roles
 if (!isset($_SESSION['documento']) || !in_array($_SESSION['rol'], ['superadmin', 'administrador'])) {
     header('Location: index.php');
     exit();
@@ -12,6 +12,7 @@ if (!isset($_SESSION['documento']) || !in_array($_SESSION['rol'], ['superadmin',
 $sql = "SELECT 
             f.num_fact_comp,
             f.fecha_compra,
+            f.fecha_pago_fact_comp,
             f.doc_proveedor,
             p.nom_comercial
         FROM factura_compra_proveedores f
@@ -28,7 +29,8 @@ foreach ($facturas as $f) {
     $agrupado[$doc]['nom_comercial'] = $f['nom_comercial'];
     $agrupado[$doc]['facturas'][] = [
         'num_fact_comp' => $f['num_fact_comp'],
-        'fecha_compra' => $f['fecha_compra']
+        'fecha_compra' => $f['fecha_compra'],
+        'fecha_pago_fact_comp' => $f['fecha_pago_fact_comp']
     ];
 }
 
@@ -45,7 +47,14 @@ foreach ($facturas as $f) {
     <link href="https://cdn.lineicons.com/4.0/lineicons.css" rel="stylesheet">
     <link rel="stylesheet" href="style/css/ver_facturas_compras.css">
     <link rel="stylesheet" href="style/css/menu.css"> 
-    
+  <style>
+    @media print {
+    #cerrarModal {
+        display: none !important;
+    }
+}
+
+  </style>  
 </head>
 <body>
 
@@ -133,7 +142,7 @@ foreach ($facturas as $f) {
             </div> 
         
             <?php if ($_SESSION['rol'] === 'superadmin' || $_SESSION['rol'] === 'administrador') : ?>
-                <a id="add_factura" href="registro_nueva_factura.php">
+                <a id="add_factura" href="registro_varios_productos.php">
                     <i class='bx bx-plus-circle'></i>
                     <p>Nueva Factura</p>
                 </a>
@@ -149,13 +158,14 @@ foreach ($facturas as $f) {
             <thead>
                 <tr>
                     <th>Proveedor</th>
-                    <th>Fecha Factura</th>
                     <th>Factura N°</th>
+                    <th>Fecha Factura</th>
+                    <th>Fecha de pago</th>
                     <th>Más Info</th>
                 </tr>
             </thead>
             <?php if (!empty($agrupado)): ?>
-            <tbody>
+            <tbody id="tablaFacturas">
                 <?php foreach ($agrupado as $doc_proveedor => $datos): ?>
                     <?php foreach ($datos['facturas'] as $i => $fact): ?>
                         <tr>
@@ -164,15 +174,15 @@ foreach ($facturas as $f) {
                                     <?= htmlspecialchars($datos['nom_comercial']) ?>
                                 </td>
                             <?php endif; ?>
-                            <td><?= htmlspecialchars($fact['fecha_compra']) ?></td>
                             <td><?= htmlspecialchars($fact['num_fact_comp']) ?></td>
+                            <td><?= htmlspecialchars($fact['fecha_compra']) ?></td>
+                            <td><?= htmlspecialchars($fact['fecha_pago_fact_comp']) ?></td>
                             <td>
-                                <a href="#" class="verMasFactComp" 
-                                data-factura="<?= $fact['num_fact_comp'] ?>" 
-                                data-proveedor="<?= $doc_proveedor ?>">
-                                    <i class='bx bx-plus-circle' style="font-size: 20px;"></i>
+                                <a href="#" class="verMasFactComp" data-factura="<?= htmlspecialchars($fact['num_fact_comp']) ?>">
+                                    <i class='bx bx-plus-circle'></i>
                                 </a>
                             </td>
+
                         </tr>
                     <?php endforeach; ?>
                 <?php endforeach; ?>
@@ -187,10 +197,12 @@ foreach ($facturas as $f) {
         </section>
 
     </main>
-
-    <!-- Modal para mostrar los productos -->
-    <div id="modalFactura">
-        <div id="contenidoModal">
+<!-- Modal para mostrar los productos -->
+<div id="modalFactura">
+    <div id="contenidoModal">
+    
+        <!-- ✅ Esta parte es la que se exportará a PDF -->
+        <div id="contenidoFacturaPDF">
             <div class="modal-header">
                 <h3>Detalles de la Factura</h3>
                 <span id="cerrarModal">&times;</span>
@@ -214,7 +226,6 @@ foreach ($facturas as $f) {
                         <label>Fecha Pago</label>
                         <span id="fechaPagoFactura"></span>
                     </div>
-
                     <div class="info-group">
                         <label>Total Factura</label>
                         <span id="totalFactura"></span>
@@ -226,10 +237,14 @@ foreach ($facturas as $f) {
                 <h4>Productos Comprados</h4>
                 <div id="detalleFactura"></div>
             </div>
-
-            <button id="btnImprimirFactura" class="btn-submit">Imprimir Factura</button>
         </div>
+
+        <!-- Este botón NO se imprimirá -->
+        <button id="btnImprimirFactura" class="btn-submit">Imprimir Factura</button>
     </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
 
 
 <script src="js/funciones_ver_facturas_compras.js"></script>

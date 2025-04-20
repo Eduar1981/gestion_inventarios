@@ -1,4 +1,4 @@
-/* Este bloque contrla el abrir, mostrar y cerra model de evr mas info cliente */
+/* Este bloque controla el abrir, mostrar y cerra model de evr mas info cliente */
     $(document).ready(function() {
 
         // Usar delegación de eventos para que funcione con HTML y AJAX
