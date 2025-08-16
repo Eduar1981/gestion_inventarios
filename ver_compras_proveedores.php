@@ -142,10 +142,12 @@ foreach ($facturas as $f) {
             </div> 
         
             <?php if ($_SESSION['rol'] === 'superadmin' || $_SESSION['rol'] === 'administrador') : ?>
+
                 <a id="add_factura" href="registro_varios_productos.php">
                     <i class='bx bx-plus-circle'></i>
                     <p>Nueva Factura</p>
                 </a>
+                
             <?php endif; ?>
         </section>
         

@@ -1,0 +1,19 @@
+{
+    "productos": [
+        {
+            "cont_producto": "2",
+            "nombre": "patin",
+            "cantidad": 3,
+            "precio": 198333
+        }
+    ],
+    "metodo_pago": "nequi",
+    "documento_operador": "<?php echo $_SESSION['documento']; ?>",
+    "estado": "activo",
+    "recibido": null,
+    "cambio": null,
+    "descuento_en_pesos": 0,
+    "total_original": 594999,
+    "total_con_descuento": 594999,
+    "documento_cliente": "22222222222"
+}

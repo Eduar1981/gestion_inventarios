@@ -21,6 +21,8 @@ try {
             v.total_venta, 
             v.metodo_pago, 
             v.iva,
+            v.documento,
+            v.descuento_pesos,
 
             -- ✅ Concatenar nombre y apellido del vendedor
             CONCAT(u.nombre, ' ', u.apellido) AS nombre_vendedor, 

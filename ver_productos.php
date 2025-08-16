@@ -39,8 +39,8 @@ $productos = $stmt->fetchAll(PDO::FETCH_OBJ);
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Productos</title>
     <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
-    <link href='https://unpkg.com/boxicons@2.1.4/css/boxicons.min.css' rel='stylesheet'>
-    <link href="https://cdn.lineicons.com/4.0/lineicons.css" rel="stylesheet">
+    <link href="https://unpkg.com/boxicons@2.1.4/css/boxicons.min.css" rel="stylesheet">
+    <link href="https://cdn.lineicons.com/5.0/lineicons.css" rel="stylesheet">
     <script src="js/menu.js"></script>
     <link rel="stylesheet" href="style/css/ver_productos.css">
     <link rel="stylesheet" href="style/css/menu.css">       
@@ -82,15 +82,24 @@ $productos = $stmt->fetchAll(PDO::FETCH_OBJ);
                     <span class="option">Clientes</span>
                 </div>
             </a>
-            
-            <?php if ($_SESSION['rol'] === 'superadmin' || $_SESSION['rol'] === 'administrador') : ?>
-                <a id="" href="ver_proveedores.php" class="tooltip" data-tooltip="Proveedores">
+
+            <!-- <?php if ($_SESSION['rol'] === 'superadmin' || $_SESSION['rol'] === 'administrador') : ?>
+                <a id="" href="ver_creditos.php" class="tooltip" data-tooltip="Creditos">
                     <div>
-                        <i class='bx bxs-truck'></i>
-                        <span class="option">Proveedores</span>
+                        <i class='bx bx-wallet'></i>
+                        <span class="option">Creditos</span>
                     </div>
                 </a>
             <?php endif; ?>
+
+            <?php if ($_SESSION['rol'] === 'superadmin' || $_SESSION['rol'] === 'administrador') : ?>
+                <a id="" href="ver_abonos.php" class="tooltip" data-tooltip="Abonos">
+                    <div>
+                        <i class="lni lni-dollar-circle"></i>
+                        <span class="option">Abonos</span>
+                    </div>
+                </a>
+            <?php endif; ?> -->
 
             <?php if ($_SESSION['rol'] === 'superadmin' || $_SESSION['rol'] === 'administrador') : ?>
                 <a id="" href="ver_compras_proveedores.php" class="tooltip" data-tooltip="Compras">
@@ -101,6 +110,15 @@ $productos = $stmt->fetchAll(PDO::FETCH_OBJ);
                 </a>
             <?php endif; ?>
             
+            <?php if ($_SESSION['rol'] === 'superadmin' || $_SESSION['rol'] === 'administrador') : ?>
+                <a id="" href="ver_proveedores.php" class="tooltip" data-tooltip="Proveedores">
+                    <div>
+                        <i class='bx bxs-truck'></i>
+                        <span class="option">Proveedores</span>
+                    </div>
+                </a>
+            <?php endif; ?>
+
             <?php if ($_SESSION['rol'] === 'superadmin' || $_SESSION['rol'] === 'administrador') : ?>
                 <a id="" href="ver_usuarios.php" class="tooltip" data-tooltip="Usuarios">
                     <div>
@@ -128,7 +146,7 @@ $productos = $stmt->fetchAll(PDO::FETCH_OBJ);
                 </a>
                 <h4>LISTADO DE PRODUCTOS</h4>
             </div>  
-            <?php if ($_SESSION['rol'] === 'superadmin' || $_SESSION['rol'] === 'administrador') : ?>
+            <?php if ($_SESSION['rol'] === 'superadmin_1' || $_SESSION['rol'] === 'superadmin' || $_SESSION['rol'] === 'administrador') : ?>
                 <a id="add_producto" href="registro_varios_productos.php">
                     <i class='bx bx-plus-circle'></i>
                     <p>Nuevo Producto</p>
@@ -358,8 +376,6 @@ document.addEventListener('DOMContentLoaded', function () {
     // Asignar eventos cuando la página carga por primera vez
     actualizarEventosVerMas();
 });
-</script>
-
 </script>
 
 

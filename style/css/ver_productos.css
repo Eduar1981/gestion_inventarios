@@ -67,8 +67,6 @@ div#buscador_prod input#producto{
 
 }
 
-
-
 /* -------------------------------------------------------- */
 section#datos {
     background: #fff;
@@ -131,9 +129,6 @@ table#datos_productos a:hover {
 table#datos_productos i {
     font-size: 20px;
 }
-
-
-
 
 
 /* ----------------responsive-------------- */

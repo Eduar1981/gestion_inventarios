@@ -30,42 +30,68 @@ document.addEventListener("DOMContentLoaded", function () {
                 document.getElementById("total_cantidad_productos").textContent = data[0].total_cantidad_productos;
                 document.getElementById("detalle_tiempo_registro").textContent = data[0].detalle_tiempo_registro;
                 document.getElementById("documento_operador").textContent = data[0].nombre_vendedor;
+                document.getElementById("documento_cliente").textContent = data[0].documento;
 
                 // ✅ Guardar `cont_venta` para el modalFactura
                 document.getElementById("factura_cont_venta").value = data[0].cont_venta;
 
                 // ✅ Construir la tabla de productos
-                let detalleHTML = `<table border="1">
-                    <thead>
-                        <tr>
-                            <th>Producto</th>
-                            <th>Cantidad</th>
-                            <th>Precio Unitario</th>
-                            <th>Subtotal</th>
-                        </tr>
-                    </thead>
-                    <tbody>`;
+                // ✅ Construir la tabla de productos (con descuento opcional)
+                const toNumber = v => Number(v ?? 0) || 0;
 
+                const totalConDescuento = toNumber(data[0].total_venta);
+                const descuentoPesos    = toNumber(data[0].descuento_pesos); // <-- viene de v.descuento_pesos en tu SELECT
+                const subtotalAntesDesc = totalConDescuento + descuentoPesos;
+
+                let detalleHTML = `<table border="1">
+                <thead>
+                    <tr>
+                    <th>Producto</th>
+                    <th>Cantidad</th>
+                    <th>Precio Unitario</th>
+                    <th>Subtotal</th>
+                    </tr>
+                </thead>
+                <tbody>`;
+
+                // filas de productos
                 data.forEach(producto => {
-                    detalleHTML += `
-                        <tr>
-                            <td>${producto.nombre_producto}</td>
-                            <td>${producto.cantidad_productos}</td>
-                            <td>${formatoCOP(producto.precio_unitario)}</td>
-                            <td>${formatoCOP(producto.sub_total)}</td>
-                        </tr>`;
+                detalleHTML += `
+                    <tr>
+                    <td>${producto.nombre_producto}</td>
+                    <td>${producto.cantidad_productos}</td>
+                    <td>${formatoCOP(producto.precio_unitario)}</td>
+                    <td>${formatoCOP(producto.sub_total)}</td>
+                    </tr>`;
                 });
 
                 detalleHTML += `</tbody>
-                    <tfoot>
-                        <tr>
-                            <td colspan="3"><strong>Total Venta:</strong></td>
-                            <td><strong>${formatoCOP(data[0].total_venta)}</strong></td>
-                        </tr>
-                    </tfoot>
+                <tfoot>`;
+
+                // si hubo descuento, mostrar desglose
+                if (descuentoPesos > 0) {
+                detalleHTML += `
+                    <tr>
+                    <td colspan="3"><strong>Subtotal antes de descuento:</strong></td>
+                    <td><strong>${formatoCOP(subtotalAntesDesc)}</strong></td>
+                    </tr>
+                    <tr>
+                    <td colspan="3"><strong>Descuento aplicado:</strong></td>
+                    <td><strong>- ${formatoCOP(descuentoPesos)}</strong></td>
+                    </tr>`;
+                }
+
+                // total final (con o sin descuento)
+                detalleHTML += `
+                    <tr>
+                    <td colspan="3"><strong>Total Venta:</strong></td>
+                    <td><strong>${formatoCOP(totalConDescuento)}</strong></td>
+                    </tr>
+                </tfoot>
                 </table>`;
 
                 document.getElementById("detalleVenta").innerHTML = detalleHTML;
+
 
                 // ✅ Mostrar el modal de detalles de venta
                 modalVenta.style.display = "block";

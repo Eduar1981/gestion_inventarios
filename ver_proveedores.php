@@ -115,10 +115,11 @@ $proveedores = $stmt->fetchAll(PDO::FETCH_OBJ);
                     <i class='bx bx-home-heart'></i>
                 </a>
                 <h4>Listado de Proveedores</h4>
-                <a href="registrar_proveedor.php">
-                    <p>Registrar Proveedor</p>
-                </a>
             </div>  
+             <a id="add_proveedor" href="registrar_proveedor.php">
+                <p>Registrar Proveedor</p>
+            </a>
+
         </section>
         
         <section id="datos">
@@ -201,6 +202,10 @@ $proveedores = $stmt->fetchAll(PDO::FETCH_OBJ);
                 <p><strong>Tipo de Persona:</strong> <span id="tipo_persona"></span></p>
                 <p><strong>Tipo de Documento:</strong> <span id="tipo_documento"></span></p>
                 <p><strong>Documento:</strong> <span id="doc_proveedor"></span></p>
+                <p><strong>Representante:</strong> <span id="nom_representante"></span> <span id="ape_representante"></span></p>
+                <p><strong>Correo:</strong> <span id="correo"></span></p>
+                <p><strong>Celular:</strong> <span id="celular"></span></p>
+                <p><strong>Factura Compra:</strong> <span id="num_fact_comp"></span></p>
                 <p><strong>Telefono Fijo:</strong> <span id="tel_fijo"></span></p>
                 <p><strong>Ciudad:</strong> <span id="ciudad"></span></p>
                 <p><strong>Dirección:</strong> <span id="direccion"></span></p>

@@ -1,107 +1,106 @@
 <?php
-// Incluir el archivo de conexión PDO
 require 'pdo.php';
-
 session_start();
 date_default_timezone_set('America/Bogota');
 
-// Verificar si el usuario ha iniciado sesión y tiene rol de administrador
-if (!isset($_SESSION['documento']) || $_SESSION['rol'] !== 'administrador') {
-    header('Location: index.php');
-    exit();
+// 🔎 Detectar AJAX
+$isAjax = (
+  isset($_SERVER['HTTP_X_REQUESTED_WITH']) &&
+  strtolower($_SERVER['HTTP_X_REQUESTED_WITH']) === 'xmlhttprequest'
+) || isset($_POST['ajax']);
+
+// Si es AJAX, devolvemos JSON
+if ($isAjax) header('Content-Type: application/json');
+
+// ✅ Roles permitidos para registrar clientes desde el carrito
+$rolesPermitidos = ['superadmin', 'administrador', 'vendedor'];
+if (!isset($_SESSION['documento']) || !in_array($_SESSION['rol'], $rolesPermitidos)) {
+  if ($isAjax) { http_response_code(401); echo json_encode(['ok'=>false,'error'=>'No autorizado']); exit; }
+  header('Location: index.php'); exit;
 }
 
-$error_message = ""; // Variable para mensajes de error
-
-// Verificar si el formulario ha sido enviado mediante POST
-if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    // Capturar y validar los datos del formulario
-    $tipo_persona = !empty($_POST['tipo_persona']) ? trim($_POST['tipo_persona']) : null;
-    $tipo_documento = !empty($_POST['tipo_documento']) ? trim($_POST['tipo_documento']) : null;
-    $documento = !empty($_POST['documento']) ? trim($_POST['documento']) : null;
-    $nombre = !empty($_POST['nombre']) ? trim($_POST['nombre']) : null;
-    $apellido = !empty($_POST['apellido']) ? trim($_POST['apellido']) : null;
-    $fecha_nacimiento = !empty($_POST['fecha_nacimiento']) ? trim($_POST['fecha_nacimiento']) : null;
-    $celular = !empty($_POST['celular']) ? trim($_POST['celular']) : null;
-    $correo = !empty($_POST['correo']) ? trim($_POST['correo']) : null;
-    $ciudad = !empty($_POST['ciudad']) ? trim($_POST['ciudad']) : null;
-    $direccion = !empty($_POST['direccion']) ? trim($_POST['direccion']) : null;
-    $nom_comercial = !empty($_POST['nom_comercial']) ? trim($_POST['nom_comercial']) : null;
-
-    // Verificar que todos los campos requeridos estén completos
-    if (!$tipo_persona || !$tipo_documento || !$documento || !$nombre || !$apellido || !$fecha_nacimiento || !$celular || !$correo || !$ciudad || !$direccion || !$nom_comercial) {
-        $_SESSION['error'] = "Por favor, completa todos los campos.";
-        header('Location: registrar_cliente.php');
-        exit();
-    } else {
-        // Calcular la edad a partir de la fecha de nacimiento
-        $fecha_nacimiento_obj = new DateTime($fecha_nacimiento);
-        $fecha_actual = new DateTime();
-        $edad = $fecha_actual->diff($fecha_nacimiento_obj)->y;
-
-        // Verificar que el cliente sea mayor o igual a 18 años
-        if ($edad < 18) {
-            $_SESSION['error'] = "Debe ser mayor o igual a 18 años para registrarse.";
-            header('Location: registrar_cliente.php');
-            exit();
-        } else {
-            try {
-                // Verificar si el cliente ya está registrado
-                $checkSql = "SELECT COUNT(*) FROM clientes WHERE documento = :documento";
-                $checkStmt = $pdo->prepare($checkSql);
-                $checkStmt->bindParam(':documento', $documento);
-                $checkStmt->execute();
-                $exists = $checkStmt->fetchColumn();
-
-                if ($exists > 0) {
-                    $_SESSION['error'] = "Ya existe un cliente con ese número de documento.";
-                    header('Location: registrar_cliente.php');
-                    exit();
-                } else {
-                    // Configuración para registrar el nuevo cliente
-                    $estado = 'activo';
-                    $tiempo_registro = date('Y-m-d H:i:s');
-                    $documento_operador = $_SESSION['documento'];
-
-                    // Consulta SQL para insertar los datos
-                    $sql = "INSERT INTO clientes 
-                            (tipo_persona, tipo_documento, documento, nombre, apellido, fecha_nacimiento, celular, correo, ciudad, direccion, nom_comercial, tiempo_registro, documento_operador, estado) 
-                            VALUES 
-                            (:tipo_persona, :tipo_documento, :documento, :nombre, :apellido, :fecha_nacimiento, :celular, :correo, :ciudad, :direccion, :nom_comercial, :tiempo_registro, :documento_operador, :estado)";
-                    
-                    $stmt = $pdo->prepare($sql);
-                    $stmt->bindParam(':tipo_persona', $tipo_persona);
-                    $stmt->bindParam(':tipo_documento', $tipo_documento);
-                    $stmt->bindParam(':documento', $documento);
-                    $stmt->bindParam(':nombre', $nombre);
-                    $stmt->bindParam(':apellido', $apellido);
-                    $stmt->bindParam(':fecha_nacimiento', $fecha_nacimiento);
-                    $stmt->bindParam(':celular', $celular);
-                    $stmt->bindParam(':correo', $correo);
-                    $stmt->bindParam(':ciudad', $ciudad);
-                    $stmt->bindParam(':direccion', $direccion);
-                    $stmt->bindParam(':nom_comercial', $nom_comercial);
-                    $stmt->bindParam(':tiempo_registro', $tiempo_registro);
-                    $stmt->bindParam(':documento_operador', $documento_operador);
-                    $stmt->bindParam(':estado', $estado);
-
-                    // Ejecutar la consulta
-                    if ($stmt->execute()) {
-                        // Redirigir a la página de éxito o mostrar un mensaje de éxito
-                        header('Location: ver_clientes.php');
-                        exit();
-                    } else {
-                        $_SESSION['error'] = "Error al registrar el cliente. Intenta de nuevo.";
-                        header('Location: registrar_cliente.php');
-                        exit();
-                    }
-                }
-            } catch (PDOException $e) {
-                $_SESSION['error'] = "Error en la base de datos: " . $e->getMessage();
-                header('Location: registrar_cliente.php');
-                exit();
-            }
-        }
-    }
+if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+  if ($isAjax) { http_response_code(405); echo json_encode(['ok'=>false,'error'=>'Método no permitido']); exit; }
+  header('Location: index.php'); exit;
 }
-?>
+
+// 🧾 Datos (vienen como FormData desde el modal)
+$tipo_persona     = trim($_POST['tipo_persona']     ?? '');
+$tipo_documento   = trim($_POST['tipo_documento']   ?? '');
+$documento        = trim($_POST['documento']        ?? '');
+$nombre           = trim($_POST['nombre']           ?? '');
+$apellido         = trim($_POST['apellido']         ?? '');
+$fecha_nacimiento = trim($_POST['fecha_nacimiento'] ?? '');
+$celular          = trim($_POST['celular']          ?? '');
+$correo           = trim($_POST['correo']           ?? '');
+$ciudad           = trim($_POST['ciudad']           ?? '');        // aquí puedes guardar código DANE
+$direccion        = trim($_POST['direccion']        ?? '');
+$nom_comercial    = trim($_POST['nom_comercial']    ?? ($nombre.' '.$apellido));
+$tributo_id       = $_POST['tributo_id']            ?? null;       // opcional (NULL permitido)
+
+$requeridos = [
+  'tipo_persona','tipo_documento','documento','nombre','apellido',
+  'fecha_nacimiento','celular','correo','ciudad','direccion','nom_comercial'
+];
+foreach ($requeridos as $campo) {
+  if (empty($$campo)) {
+    $msg = "Falta campo obligatorio: $campo";
+    if ($isAjax) { http_response_code(422); echo json_encode(['ok'=>false,'error'=>$msg]); exit; }
+    $_SESSION['error'] = $msg; header('Location: registrar_cliente.php'); exit;
+  }
+}
+
+// Validación edad ≥ 18
+try {
+  $fn = new DateTime($fecha_nacimiento);
+  $edad = (new DateTime())->diff($fn)->y;
+  if ($edad < 18) {
+    $msg = "Debe ser mayor o igual a 18 años.";
+    if ($isAjax) { http_response_code(422); echo json_encode(['ok'=>false,'error'=>$msg]); exit; }
+    $_SESSION['error'] = $msg; header('Location: registrar_cliente.php'); exit;
+  }
+} catch (Throwable $e) {
+  $msg = "Fecha de nacimiento inválida.";
+  if ($isAjax) { http_response_code(422); echo json_encode(['ok'=>false,'error'=>$msg]); exit; }
+  $_SESSION['error'] = $msg; header('Location: registrar_cliente.php'); exit;
+}
+
+// Evitar duplicado por documento
+$existe = $pdo->prepare("SELECT 1 FROM clientes WHERE documento = ?");
+$existe->execute([$documento]);
+if ($existe->fetchColumn()) {
+  if ($isAjax) { echo json_encode(['ok'=>true,'info'=>'Cliente ya existía']); exit; }
+  $_SESSION['error'] = "Ya existe un cliente con ese documento."; header('Location: registrar_cliente.php'); exit;
+}
+
+try {
+  $estado = 'activo';
+  $tiempo_registro = date('Y-m-d H:i:s');
+  $documento_operador = $_SESSION['documento'];
+
+  // 👇 incluye tributo_id (NULL permitido); cont_venta lo dejas fuera (NULL)
+  $sql = "INSERT INTO clientes
+    (tipo_persona,tipo_documento,documento,nombre,apellido,fecha_nacimiento,
+     celular,correo,ciudad,direccion,nom_comercial,tributo_id,
+     tiempo_registro,documento_operador,estado)
+    VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)";
+
+  $stmt = $pdo->prepare($sql);
+  $stmt->execute([
+    $tipo_persona,$tipo_documento,$documento,$nombre,$apellido,$fecha_nacimiento,
+    $celular,$correo,$ciudad,$direccion,$nom_comercial,$tributo_id,
+    $tiempo_registro,$documento_operador,$estado
+  ]);
+
+  if ($isAjax) {
+    echo json_encode(['ok'=>true,'msg'=>'Cliente registrado']);
+  } else {
+    header('Location: ver_clientes.php');
+  }
+  exit;
+
+} catch (Throwable $e) {
+  if ($isAjax) { http_response_code(500); echo json_encode(['ok'=>false,'error'=>$e->getMessage()]); exit; }
+  $_SESSION['error'] = "Error en la base de datos: ".$e->getMessage();
+  header('Location: registrar_cliente.php'); exit;
+}

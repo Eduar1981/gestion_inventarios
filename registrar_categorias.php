@@ -7,11 +7,13 @@ session_start();
 date_default_timezone_set('America/Bogota');
 
 // Verificar si el usuario ha iniciado sesión y si tiene rol de administrador
-if (!isset($_SESSION['documento']) || $_SESSION['rol'] !== 'administrador') {
+if (
+    empty($_SESSION['documento']) || 
+    !in_array($_SESSION['rol'], ['administrador', 'superadmin'])
+) {
     header('Location: index.php');
     exit();
 }
-
 
 // Verificar si el formulario ha sido enviado mediante POST
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {

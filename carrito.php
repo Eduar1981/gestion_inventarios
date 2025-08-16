@@ -1,3 +1,14 @@
+<?php
+session_start();
+if (!isset($_SESSION['documento'])) {
+    echo json_encode(['error' => 'Usuario no autenticado']);
+    exit;
+}
+if (!isset($_SESSION['rol']) || !in_array($_SESSION['rol'], ['administrador', 'vendedor', 'superadmin'])) {
+    echo json_encode(['error' => 'Acceso denegado. Solo administradores y vendedores pueden registrar ventas.']);
+    exit;
+}
+?>
 <!DOCTYPE html>
 <html lang="es">
 <head>
@@ -79,8 +90,8 @@
         
         <section id="datos">
             <div id="content_venta">
-                <input type="hidden" id="documento_operador" value="<?php echo $_SESSION['documento']; ?>">
-
+                <input type="hidden" id="documentoOperador" value="<?php echo $_SESSION['documento']; ?>">
+                
                 <!-- Campo de búsqueda de productos -->
                 <div id="select_prod">
                     <div id="buscador">
@@ -88,6 +99,7 @@
                         <input type="text" id="buscarProducto" placeholder="Buscar producto" autofocus="" tabindex="1">
                         <div id="sugerencias" class="sugerencias" ></div>
                     </div>
+
                     
                     <div id="cantidad">
                         <input type="number" id="cantidadProducto" placeholder="Cantidad" inputmode="numeric" min="1" tabindex="2">
@@ -138,14 +150,13 @@
                     <!-- Seleccionar método de pago -->
                     <div id="medio_pago">
                         <label for="metodo_pago">Método de Pago:</label>
-                    <select id="metodo_pago" name="metodo_pago" required tabindex="4">
-                        <option value="">Elige una opción</option>
-                        <option value="efectivo">EFECTIVO</option>
-                        <option value="nequi">NEQUI</option>
-                        <option value="transferencia">TRANSFERENCIA</option>
-                        <option value="credito">CREDITO</option>
-                    </select>
-
+                        <select id="metodo_pago" name="metodo_pago" required tabindex="4">
+                            <option value="">Elige una opción</option>
+                            <option value="efectivo">EFECTIVO</option>
+                            <option value="nequi">NEQUI</option>
+                            <option value="transferencia">TRANSFERENCIA</option>
+                            <!-- <option value="credito">CREDITO</option> -->
+                        </select>
                     </div>
                     
                     <!-- Campo "Recibido" (se muestra solo si se elige "Efectivo") -->
@@ -154,11 +165,12 @@
                         <input type="text" id="recibido" inputmode="numeric" placeholder="Monto recibido">
                     </div>
 
-                    <!-- Campo de descuento (solo visible con método efectivo) -->
+                    <!-- Campo de descuento en pesos -->
                     <div id="campoDescuento" style="display: none;">
-                        <label for="descuento">Descuento (%): </label>
-                        <input type="number" id="descuento" min="0" max="100" step="1" value="" inputmode="numeric" placeholder="%">
+                        <label for="descuento">Descuento ($): </label>
+                        <input type="number" id="descuento" min="0" step="1" inputmode="numeric" placeholder="$">
                     </div>
+
                 </div>
 
                     <!-- Mostrar resumen con descuento -->
@@ -182,39 +194,28 @@
         <!-- Modal de Selección Cliente -->
         <div id="modalSeleccionCliente" class="modal" style="display: none;">
             <div class="modal-content">
-                <h3>¿Quién realiza la compra?</h3>
-                <button id="btnClienteReal">Cliente identificado</button>
-                <button id="btnClienteGenerico">Consumidor Final</button>
-                <button id="cerrarModalSeleccion">Cancelar</button>
+            <h3>¿Quién realiza la compra?</h3>
+        
+            <!-- ✅ Campo nuevo para búsqueda -->
+            <input type="text" id="buscarClienteInput" placeholder="Buscar cliente por documento..." autocomplete="off">
+            <div id="sugerenciasCliente" class="sugerencias"></div>
+
+            <!-- Botón para registrar si no existe -->
+            <div id="botonRegistrarCliente" style="display: none; margin-top: 10px;">
+                <p>⚠ Cliente no encontrado.</p>
+                <button id="abrirRegistroCliente">Registrar cliente</button>
+            </div>
+
+            <button id="btnClienteGenerico">Consumidor Final</button>
+            <button id="cerrarModalSeleccion">Cancelar</button>
             </div>
         </div>
-
+  
         <!-- Modal Cliente Crédito -->
         <div id="modalCreditoCliente" class="modal" style="display: none;">
             <div class="modal-content">
-                <h3>Datos del Cliente para Crédito</h3>
+                <h3>Datos del Cliente Crédito</h3>
 
-                <!-- Buscar cliente -->
-                <input type="text" id="buscarDocumentoCliente" placeholder="Ej: 1234567890" autocomplete="off">
-                <div id="sugerenciasCliente" class="sugerencias"></div>
-
-
-                <!-- Información encontrada -->
-                <div id="datosClienteEncontrado" style="display: none; margin-top: 10px;">
-                    <h4>Cliente encontrado:</h4>
-                    <table border="1" cellpadding="5">
-                        <tbody id="tablaDatosCliente">
-                            <!-- Aquí se llenarán los datos por JS -->
-                        </tbody>
-                    </table>
-                    <button id="actualizarClienteBtn">Actualizar datos del cliente</button>
-                </div>
-
-                <!-- Botón para registrar si no existe -->
-                <div id="botonRegistrarCliente" style="display: none; margin-top: 10px;">
-                    <p>⚠ Cliente no encontrado.</p>
-                    <button id="abrirRegistroCliente">Registrar cliente</button>
-                </div>
 
                 <!-- Selección del plazo del crédito -->
                 <label for="plazoCredito">Plazo del Crédito (días):</label>
@@ -235,9 +236,80 @@
             </div>
         </div>
 
+        <!-- Formulario mejorado para nuevo cliente -->
+        <div id="formNuevoCliente" style="display: none; margin-top: 15px;">
+            <h4>Registrar Nuevo Cliente</h4>
+
+            <label for="nuevoNombre">Nombre(s)</label>
+            <input type="text" id="nuevoNombre" placeholder="Nombre(s)" required>
+
+            <label for="nuevoApellido">Apellido(s)</label>
+            <input type="text" id="nuevoApellido" placeholder="Apellido(s)" required>
+
+             <label for="nuevoTipoDocumento">Tipo de Documento</label>
+            <select id="nuevoTipoDocumento" required>
+                <option value="">Elige una opción</option>
+                <option value="cedula de ciudadania">Cédula de Ciudadanía</option>
+                <option value="cedula de extranjeria">Cédula de Extranjería</option>
+                <option value="pasaporte">Pasaporte</option>
+                <option value="nit">NIT</option>
+                <option value="estatus de proteccion temporal">Estatus de Protección Temporal</option>
+            </select>
+
+            <label for="nuevoDocumento">Nùmero Documento</label>
+            <input type="text" id="nuevoDocumento" placeholder="Documento" required>
+            
+            
+            <input type="email" id="nuevoCorreo" placeholder="Correo" required>
+            
+            <label for="nuevoTipoPersona">Tipo de Persona</label>
+            <select id="nuevoTipoPersona" required>
+                <option value="">Elige una opción</option>
+                <option value="natural">Natural</option> 
+                <option value="juridica">Jurídica</option>
+            </select>
+
+           
+
+            <label for="">Fecha de Nacimiento</label>
+            <input type="date" id="nuevaFechaNacimiento" placeholder="Fecha de Nacimiento requerida" required>
+
+            <label for="nuevoNombreComercial">Nombre Comercial</label>
+            <input type="text" id="nuevoNombreComercial" placeholder="Nombre Comercial (opcional)">
+
+            <!-- <label for="nuevoDepartamento">nuevoDepartamento</label>
+            <select id="nuevoDepartamento" required>
+            <option value="">Selecciona uno</option>
+            </select> -->
+                <!-- Aquí se inyectan los departamentos desde el JS -->
+
+            <label for="nuevoMunicipio">Municipio</label>
+            <select id="nuevoMunicipio" required>
+            <option value="">Selecciona uno</option>
+            <!-- Aquí se inyectan los municipios desde el JS -->
+            </select>
+
+
+            <label for="nuevoTributo">Tributo</label>
+            <select id="nuevoTributo" required>
+                <option value="">Selecciona uno</option>
+                <option value="21">Régimen Común</option>
+                <option value="22">Régimen Simplificado</option>
+                <option value="49">Gran Contribuyente</option>
+            </select>
+
+            <input type="text" id="nuevaDireccion" placeholder="Dirección">
+            <input type="text" id="nuevoTelefono" placeholder="Teléfono">
+
+            <button id="registrarNuevoCliente">Registrar Cliente</button>
+        </div>
 
     </main>
+ 
+
     <script src="js/reconocer_rol.js"></script>
+
+    <script src="js/municipios.js"></script>
 </body>
 </html>
 

@@ -1,3 +1,6 @@
+<?php
+session_start();
+?>
 <!DOCTYPE html>
 <html lang="es">
 <head>
@@ -10,7 +13,7 @@
     <link rel="stylesheet" href="style/css/registrar_categoria.css">
 </head>
 <body>
-<aside class="aside active" id="aside">
+    <aside class="aside active" id="aside">
         <div class="head">
             <div class="profile">
                 <img src="style/images/logo_gestion.png" alt="Gestión de Inventario - Logo">
@@ -19,29 +22,72 @@
             <i class='bx bx-menu' id="menu"></i>
         </div>
         <div class="options">
-            <a id="" href="ver_ventas.php">
+            <a id="" href="ver_ventas.php" class="tooltip" data-tooltip="Ventas">
                 <div>
                     <i class='bx bx-receipt'></i>
                     <span class="option">Ventas</span>
                 </div>
             </a>
 
-            <a id="" href="ver_productos.php">
+            <a id="" href="ver_productos.php" class="tooltip" data-tooltip="Productos">
                 <div>
                     <i class='bx bx-package'></i>
                     <span class="option">Productos</span>
                 </div>
             </a>
 
-            <a id="" href="ver_categorias.php">
+            <a id="" href="ver_categorias.php" class="tooltip" data-tooltip="Categorias">
                 <div>
                     <i class='bx bx-category-alt'></i>
                     <span class="option">Categorias</span>
                 </div>
             </a>
+
+            <a id="" href="ver_clientes.php" class="tooltip" data-tooltip="Clientes">
+                <div>
+                    <i class='bx bx-group'></i>
+                    <span class="option">Clientes</span>
+                </div>
+            </a>
+
+            <?php if ($_SESSION['rol'] === 'superadmin' || $_SESSION['rol'] === 'administrador') : ?>
+                <a id="" href="ver_creditos.php" class="tooltip" data-tooltip="Creditos">
+                    <div>
+                        <i class='bx bx-wallet'></i>
+                        <span class="option">Creditos</span>
+                    </div>
+                </a>
+            <?php endif; ?>
+
+            <?php if ($_SESSION['rol'] === 'superadmin' || $_SESSION['rol'] === 'administrador') : ?>
+                <a id="" href="ver_abonos.php" class="tooltip" data-tooltip="Abonos">
+                    <div>
+                        <i class="lni lni-dollar-circle"></i>
+                        <span class="option">Abonos</span>
+                    </div>
+                </a>
+            <?php endif; ?>
+
+            <?php if ($_SESSION['rol'] === 'superadmin' || $_SESSION['rol'] === 'administrador') : ?>
+                <a id="" href="ver_compras_proveedores.php" class="tooltip" data-tooltip="Compras">
+                    <div>
+                        <i class='bx bxs-package'></i>
+                        <span class="option">Compras Porveedores</span>
+                    </div>
+                </a>
+            <?php endif; ?>
+
+            <?php if ($_SESSION['rol'] === 'superadmin' || $_SESSION['rol'] === 'administrador') : ?>
+                <a id="" href="ver_proveedores.php" class="tooltip" data-tooltip="Proveedores">
+                    <div>
+                        <i class='bx bxs-truck'></i>
+                        <span class="option">Proveedores</span>
+                    </div>
+                </a>
+            <?php endif; ?>
             
             <?php if ($_SESSION['rol'] === 'superadmin' || $_SESSION['rol'] === 'administrador') : ?>
-                <a id="" href="ver_usuarios.php">
+                <a id="" href="ver_usuarios.php" class="tooltip" data-tooltip="Usuarios">
                     <div>
                         <i class='bx bx-user'></i>
                         <span class="option">Usuarios</span>
@@ -49,7 +95,7 @@
                 </a>
             <?php endif; ?>
 
-            <a class="links" href="logout.php">
+            <a class="links tooltip" href="logout.php"  data-tooltip="Cerrar sesión">
                 <div>
                     <i class='bx bx-log-out'></i>
                     <span class="option">Cerrar sesión</span>

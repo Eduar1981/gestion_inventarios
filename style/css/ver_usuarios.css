@@ -1,6 +1,6 @@
 @import url('https://fonts.googleapis.com/css2?family=Nunito+Sans:ital,opsz,wght@0,6..12,200..1000;1,6..12,200..1000&display=swap');
 
-        /* a#add_cliente{
+        a#add_cliente{
             display: flex;
             justify-content: space-between;
             font-size: 1.2em;
@@ -25,7 +25,7 @@
                 font-size: 15px;
                 margin: 0;
             }
- */
+ 
 
 /* ------------------------------------------------------------- */
 section#opciones{
@@ -201,13 +201,13 @@ table#datos_usuario i {
             font-size: 20px; 
         }
 
-        /* a#add_cliente{
+        a#add_cliente{
             font-size: 1em;
             padding: 8px;
             left: 50%;
             transform: translateX(50%);
-        } */
-
+        } 
+        
         section#datos {
             overflow-x: auto; /* Agrega scroll horizontal */
         }

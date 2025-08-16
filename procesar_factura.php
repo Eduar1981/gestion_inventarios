@@ -73,10 +73,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         <body>
             <div class='header'>
                 <div>
-                    <h2>Mundo Pink</h2>
-                    <p>📍 Dirección: Cra 9 # 3sur-16, Gudalajara de Buga</p>
-                    <p>📞 Teléfono: +57 3173802770</p>
-                    <p>📧 Email: carvajalkatherine084@gmail.com </p>
+                    <h2>VIN</h2>
+                    <p>📍 Dirección: Calle 8 · 7-04, Gudalajara de Buga</p>
+                    <p>📞 Teléfono: +57 3186941522</p>
+                    <p>📧 Email: edunico180@gmail.com </p>
                 </div>
             </div>
             <hr>
@@ -125,7 +125,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         // Cabeceras para correo HTML
         $cabeceras  = 'MIME-Version: 1.0' . "\r\n";
         $cabeceras .= 'Content-type: text/html; charset=UTF-8' . "\r\n";
-        $cabeceras .= 'From: MUNDO PINK <contacto@mundopink.com>' . "\r\n";
+        $cabeceras .= 'From: VIN <contacto@edunico180.com>' . "\r\n";
         
         // Enviar correo
         if(mail($para, $asunto, $mensaje, $cabeceras)) {

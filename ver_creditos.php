@@ -12,7 +12,7 @@ $rol_usuario = $_SESSION['rol'];
 
 $estado = 'activo';
 $stmt = $pdo->prepare('
-    SELECT `contador_creditos`, `num_credito`, `cont_detalle_venta`, `documento`, `valor_credito`, `plazo_credito`, `observaciones`, `tiempo_registro`, `documento_operador` FROM `creditos` WHERE  `estado` = :activo 
+    SELECT `contador_creditos`, `num_credito`, `tiempo_registro` FROM `creditos` WHERE  `estado` = :activo 
     ORDER BY `contador_creditos` DESC
     LIMIT 15' );
 $stmt->bindParam(':activo', $estado);
@@ -30,6 +30,7 @@ $creditos = $stmt->fetchAll(PDO::FETCH_OBJ);
     <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
     <link href="https://cdn.lineicons.com/4.0/lineicons.css" rel="stylesheet">
     <link href="https://unpkg.com/boxicons@2.1.4/css/boxicons.min.css" rel="stylesheet">
+    <link href="https://cdn.lineicons.com/5.0/lineicons.css" rel="stylesheet">
     <script src="js/menu.js"></script>
     <link rel="stylesheet" href="style/css/menu.css">
     <link rel="stylesheet" href="style/css/ver_clientes.css">
@@ -80,6 +81,15 @@ $creditos = $stmt->fetchAll(PDO::FETCH_OBJ);
                     </div>
                 </a>
             <?php endif; ?>
+
+            <?php if ($_SESSION['rol'] === 'superadmin' || $_SESSION['rol'] === 'administrador') : ?>
+                <a id="" href="ver_abonos.php" class="tooltip" data-tooltip="Abonos">
+                    <div>
+                        <i class="lni lni-dollar-circle"></i>
+                        <span class="option">Abonos</span>
+                    </div>
+                </a>
+            <?php endif; ?>
             
             <?php if ($_SESSION['rol'] === 'superadmin' || $_SESSION['rol'] === 'administrador') : ?>
                 <a id="" href="ver_proveedores.php" class="tooltip" data-tooltip="Proveedores">
@@ -126,7 +136,7 @@ $creditos = $stmt->fetchAll(PDO::FETCH_OBJ);
                 <h4>Listado de Creditos</h4>
             </div>  
 
-            <a id="add_cliente" href="registrar_venta.php">
+            <a id="add_cliente" href="carrito.html">
                 <i class='bx bx-plus-circle'></i>
                 <p>Nuevo Credito</p>
             </a>
@@ -155,10 +165,10 @@ $creditos = $stmt->fetchAll(PDO::FETCH_OBJ);
                     <tr>
                         <th>Credito Número</th>
                         <th>Fecha/Credito</th>
-                        <th>Valor/Credito</th>
                         <th>Editar</th>
                         <th>Eliminar</th>
                         <th>Info</th>
+                        <th>Abonar</th>
                     </tr>
                 </thead>
                 <tbody id="tablaClientes">
@@ -167,7 +177,7 @@ $creditos = $stmt->fetchAll(PDO::FETCH_OBJ);
                             <tr>
                                 <td><?= htmlspecialchars($credito->num_credito) ?></td>
                                 <td><?= htmlspecialchars($credito->tiempo_registro) ?></td>
-                                <td>$<?= number_format($credito->valor_credito, 0, ',', '.') ?></td>
+                                <!-- <td>$<?= number_format($credito->valor_credito, 0, ',', '.') ?></td> -->
 
                                 <td>
                                     <!-- Mostrar botones solo si el usuario tiene rol de administrador -->
@@ -197,7 +207,12 @@ $creditos = $stmt->fetchAll(PDO::FETCH_OBJ);
                                             <i class='bx bx-plus-circle'></i>
                                         </a>
                                     </td>
-                                        
+                                    <td>
+                                        <a href="abonar_credito.php?contador_creditos=<?= $credito->contador_creditos ?>" class="abonarCredito">
+                                            <i class="lni lni-dollar-circle"></i>
+                                        </a>
+                                    </td>
+
                                 </td>
                             </tr>
                         <?php endforeach; ?>
@@ -210,21 +225,25 @@ $creditos = $stmt->fetchAll(PDO::FETCH_OBJ);
             </table>
         </section>
 
-        <!-- Modal para mostrar detalles del cliente -->
-        <div id="modalCliente" style="display:none;">
+        <!-- Modal para mostrar detalles del credito -->
+        <div id="modalCredito" style="display:none;">
             <div id="contenidoModal">
                 <span id="cerrarModal">&times;</span>
-                <h3>Detalles del Cliente</h3>
+                <h3>Detalles del Credito</h3>
+                <p><strong>Nombre Cliente:</strong> <span id="nombre"></span></p>
                 <p><strong>Tipo de Persona:</strong> <span id="tipo_persona"></span></p>
                 <p><strong>Tipo de Documento:</strong> <span id="tipo_documento"></span></p>
                 <p><strong>Documento:</strong> <span id="documento"></span></p>
-                <p><strong>Nombre:</strong> <span id="nombre"></span></p>
+                <p><strong>Nombre Comercial:</strong> <span id="nom_comercial"></span></p>
                 <p><strong>Apellido:</strong> <span id="apellido"></span></p>
                 <p><strong>Correo:</strong> <span id="correo"></span></p>
-                <p><strong>Fecha de Nacimiento:</strong> <span id="fecha_nacimiento"></span></p>
                 <p><strong>Ciudad:</strong> <span id="ciudad"></span></p>
                 <p><strong>Dirección:</strong> <span id="direccion"></span></p>
-                <p><strong>Nombre Comercial:</strong> <span id="nom_comercial"></span></p>
+                <p><strong>Plazo:</strong> <span id="plazo_credito"></span></p>
+                <p><strong>Valor/Credito:</strong> <span id="valor_credito"></span></p>
+                <p><strong>Abonos</strong> <span id="abonos"></span></p>
+                <p><strong>Saldo:</strong> <span id="saldo"></span></p>
+                <p><strong>Observaciones:</strong> <span id="observaciones"></span></p>
             </div>
         </div>
     </main>

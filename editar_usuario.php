@@ -1,39 +1,60 @@
 <?php
-//Parametros de conexion con la DB por medio del pdo
+// Backend de editar_usuario.php
 require 'pdo.php';
-
 session_start();
+date_default_timezone_set('America/Bogota');
 
-// Verifica que el contador_usuarios del usuario esté presente en la URL
-if (isset($_GET['contador_usuarios'])) {
-    $contador_usuarios = $_GET['contador_usuarios'];
-
-// Verifica si el usuario tiene permisos de administrador
-if (!isset($_SESSION['rol']) || ($_SESSION['rol'] !== 'superadmin' && $_SESSION['rol'] !== 'administrador')) {
-    // Puedes redirigir al usuario o mostrar un mensaje de error
-    // Por ejemplo, lo redirigimos a la página principal con un mensaje
-    $_SESSION['error'] = "No tienes permisos para editar usuarios.";
+// 1) Permisos de acceso a esta pantalla
+$permitidos = ['superadmin', 'superadmin_1', 'administrador'];
+$rolSesion = $_SESSION['rol'] ?? '';
+if (!in_array($rolSesion, $permitidos, true)) {
+    $_SESSION['error'] = 'No tienes permisos para editar usuarios.';
     header('Location: ver_usuarios.php');
     exit();
 }
 
-    // Se hace la consulta para obtener los datos del usuario
-    $stmt = $pdo->prepare("SELECT `contador_usuarios`, `tipo_doc`, `documento`, `nombre`, `apellido`, `fecha_nacimiento`, `celular`, `ciudad`, `direccion`, `rol`, `correo`  FROM `usuarios` WHERE contador_usuarios = :contador_usuarios AND estado = 'activo'");
-    $stmt->bindParam(':contador_usuarios', $contador_usuarios, PDO::PARAM_INT);
-    $stmt->execute();
+// 2) Validar parámetro requerido
+if (!isset($_GET['contador_usuarios'])) {
+    $_SESSION['error'] = 'No se ha especificado el usuario a actualizar.';
+    header('Location: ver_usuarios.php');
+    exit();
+}
+$contador_usuarios = (int)$_GET['contador_usuarios'];
 
-    // Almacenar los datos del usuario
-    $usuario = $stmt->fetch(PDO::FETCH_ASSOC);
+// 3) Consultar datos del usuario a editar
+$stmt = $pdo->prepare("
+    SELECT contador_usuarios, tipo_doc, documento, nombre, apellido,
+           fecha_nacimiento, celular, ciudad, direccion, rol, correo
+    FROM usuarios
+    WHERE contador_usuarios = :id AND estado = 'activo'
+");
+$stmt->execute([':id' => $contador_usuarios]);
+$usuario = $stmt->fetch(PDO::FETCH_ASSOC);
 
-    if (!$usuario) {
-        die('No se encontró el usuario.');
-    }
-} else {
-    echo "No se ha especificado el usuario a actualizar.";
+if (!$usuario) {
+    $_SESSION['error'] = 'No se encontró el usuario.';
+    header('Location: ver_usuarios.php');
     exit();
 }
 
+// 4) Regla fuerte: SOLO superadmin_1 puede editar a un usuario superadmin_1
+if ($usuario['rol'] === 'superadmin_1' && $rolSesion !== 'superadmin_1') {
+    $_SESSION['error'] = 'No puedes editar a un usuario superadmin_1.';
+    header('Location: ver_usuarios.php');
+    exit();
+}
+
+// 5) Definir roles para el select (la vista usará $roles / $rolSesion)
+$roles = [
+    'superadmin_1'  => 'Superadmin_1',
+    'superadmin'    => 'Superadmin',
+    'administrador' => 'Administrador',
+    'almacenista'   => 'Almacenista',
+    'vendedor'      => 'Vendedor',
+];
+
 ?>
+
 <!DOCTYPE html>
 <html lang="es">
 <head>
@@ -132,13 +153,14 @@ if (!isset($_SESSION['rol']) || ($_SESSION['rol'] !== 'superadmin' && $_SESSION[
                     </div>
 
                     <div class="dato_user">
-                        <div id="num_doc" class="campos">
+                         <div id="num_doc" class="campos">
                             <label for="tipo_documento" class="letras">Tipo de documento</label>
                             <select name="tipo_documento" id="tipo_documento" class="campo_select" tabindex="3">
+                                <option value="estatus de proteccion temporal (PPT)" <?php if ($usuario['tipo_doc'] == 'estatus de proteccion temporal (PPT)') echo 'selected'; ?>>Estatus de Proteccion Temporal (PPT)</option>
                                 <option value="cedula de ciudadania" <?php if($usuario['tipo_doc'] == 'cedula de ciudadania') echo 'selected'; ?>>Cedula de ciudadania</option>
                                 <option value="cedula de extranjeria" <?php if ($usuario['tipo_doc'] == 'cedula de extranjeria') echo 'selected'; ?>>Cedula de extranjeria</option>
                                 <option value="pasaporte" <?php if ($usuario['tipo_doc'] == 'pasaporte') echo 'selected'; ?>>Pasaporte</option>
-                                <option value="estatus de proteccion temporal (PPT)" <?php if ($usuario['tipo_doc'] == 'estatus de proteccion temporal (PPT)') echo 'selected'; ?>>Estatus de Proteccion Temporal (PPT)</option>
+                                <option value="tarjeta de identidad" <?php if ($usuario['tipo_doc'] == 'tarjeta de identidad') echo 'selected'; ?>>Tarjeta de Identidad</option>
                             </select>
                         </div>
                         
@@ -162,7 +184,8 @@ if (!isset($_SESSION['rol']) || ($_SESSION['rol'] !== 'superadmin' && $_SESSION[
                     
                     </div>
                     <div class="dato_user">
-                        <div id="rol" class="campos">
+
+                        <!-- <div id="rol" class="campos">
                             <p class="letras">Rol</p>
                             <i class="lni lni-users"></i>
                             <select name="rol" id="" tabindex="6">
@@ -171,7 +194,33 @@ if (!isset($_SESSION['rol']) || ($_SESSION['rol'] !== 'superadmin' && $_SESSION[
                                 <option value="almacenista" <?php if ($usuario['rol'] == 'almacenista') echo 'selected'; ?>>Almacenista</option>
                                 <option value="vendedor" <?php if ($usuario['rol'] == 'vendedor') echo 'selected'; ?>>Vendedor</option>
                             </select>
+                        </div> -->
+
+                        <div id="rol" class="campos">
+                            <p class="letras">Rol</p>
+                            <i class="lni lni-users"></i>
+
+                            <?php if ($usuario['rol'] === 'superadmin_1' && $rolSesion !== 'superadmin_1'): ?>
+                                <div class="campo_readonly">Superadmin_1 (no editable por tu rol)</div>
+                                <input type="hidden" name="rol" value="superadmin_1">
+                            <?php else: ?>
+                                <?php
+                                $rolesParaMostrar = $roles;
+                                if ($rolSesion !== 'superadmin_1') {
+                                    unset($rolesParaMostrar['superadmin_1']);
+                                }
+                                ?>
+                                <select name="rol" tabindex="6">
+                                <option value="">Selecciona tu rol</option>
+                                <?php foreach ($rolesParaMostrar as $value => $label): ?>
+                                    <option value="<?= $value ?>" <?= $usuario['rol'] === $value ? 'selected' : '' ?>>
+                                    <?= $label ?>
+                                    </option>
+                                <?php endforeach; ?>
+                                </select>
+                            <?php endif; ?>
                         </div>
+
                         <div id="fecha_nac" class="campos">
                             <p class="letras">Fecha de nacimiento</p>
                             <input type="date" name="fecha_nacimiento" value="<?= htmlspecialchars($usuario['fecha_nacimiento']) ?>" tabindex="3">

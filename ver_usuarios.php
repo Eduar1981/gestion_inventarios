@@ -1,41 +1,68 @@
 <?php
-// Conexión con la DB
 require 'pdo.php';
-
 session_start();
 
-// Verificar si el usuario está autenticado
+/* echo '<pre>';
+print_r($_SESSION);
+echo '</pre>'; */ 
+
+// Leer y mostrar mensajes
+$mensaje = $_SESSION['mensaje'] ?? '';
+$success_message = $_SESSION['success_message'] ?? '';
+
+// Limpiar para que no se muestren otra vez
+unset($_SESSION['mensaje'], $_SESSION['success_message']);
+
 if (!isset($_SESSION['documento'])) {
     header('Location: index.php');
     exit();
 }
 
-// Obtener el rol del usuario autenticado
-$rol_usuario = $_SESSION['rol'];
+$rol_usuario = trim($_SESSION['rol'] ?? ''); // trim por si vienen espacios
+$estado = 'activo';
+$usuarios = [];
 
-$estado = 'activo'; // Solo mostrar usuarios activos
-$usuarios = []; // Inicializamos la variable para evitar errores
-
-// Si el usuario es "superadmin", puede ver todos los usuarios
 if ($rol_usuario === 'superadmin') {
-    $stmt = $pdo->prepare("SELECT contador_usuarios, CONCAT(nombre, ' ', apellido) AS nombre, rol FROM usuarios WHERE estado = :activo");
-} 
-// Si es "administrador", solo puede ver "administrador", "vendedor" y "almacenista"
-else if ($rol_usuario === 'administrador') {
-    $stmt = $pdo->prepare("SELECT contador_usuarios, nombre, apellido, rol 
-                           FROM usuarios 
-                           WHERE estado = :activo 
-                           AND rol IN ('administrador', 'vendedor', 'almacenista')");
-} 
+    // Superadmin ve todo MENOS superadmin_1
+    $sql = "SELECT contador_usuarios,
+                   CONCAT(nombre, ' ', apellido) AS nombre,
+                   rol
+            FROM usuarios
+            WHERE estado = :activo
+              AND rol <> 'superadmin_1'
+            ORDER BY apellido, nombre";
+} elseif ($rol_usuario === 'administrador') {
+    // Admin ve todo (incluye superadmin) MENOS superadmin_1
+    $sql = "SELECT contador_usuarios,
+                   CONCAT(nombre, ' ', apellido) AS nombre,
+                   rol
+            FROM usuarios
+            WHERE estado = :activo
+              AND rol <> 'superadmin_1'
+            ORDER BY apellido, nombre";
+} elseif ($rol_usuario === 'superadmin_1') {
+    // superadmin_1 puede entrar y ver TODO (incluido superadmin_1)
+    $sql = "SELECT contador_usuarios,
+                   CONCAT(nombre, ' ', apellido) AS nombre,
+                   rol
+            FROM usuarios
+            WHERE estado = :activo
+            ORDER BY apellido, nombre";
+} else {
+    $sql = null;
+}
 
-// Solo ejecutar la consulta si $stmt fue definido
-if (isset($stmt)) {
+if ($sql) {
+    $stmt = $pdo->prepare($sql);
     $stmt->bindParam(':activo', $estado);
     $stmt->execute();
     $usuarios = $stmt->fetchAll(PDO::FETCH_OBJ);
+} else {
+    $_SESSION['mensaje'] = '❌ No tienes permisos para ver esta página';
+    $_SESSION['tipo_mensaje'] = 'error';
+    header('Location: home.php');
+    exit();
 }
-
-
 ?>
 
 <!DOCTYPE html>
@@ -89,7 +116,7 @@ if (isset($stmt)) {
                 </div>
             </a>
             
-            <?php if ($_SESSION['rol'] === 'superadmin' || $_SESSION['rol'] === 'administrador') : ?>
+            <?php if ($_SESSION['rol'] === 'superadmin_1' || $_SESSION['rol'] === 'superadmin' || $_SESSION['rol'] === 'administrador') : ?>
                 <a id="" href="ver_proveedores.php" class="tooltip" data-tooltip="Proveedores">
                     <div>
                         <i class='bx bxs-truck'></i>
@@ -98,7 +125,7 @@ if (isset($stmt)) {
                 </a>
             <?php endif; ?>
 
-            <?php if ($_SESSION['rol'] === 'superadmin' || $_SESSION['rol'] === 'administrador') : ?>
+            <?php if ($_SESSION['rol'] === 'superadmin_1' || $_SESSION['rol'] === 'superadmin' || $_SESSION['rol'] === 'administrador') : ?>
                 <a id="" href="ver_compras_proveedores.php" class="tooltip" data-tooltip="Compras">
                     <div>
                         <i class='bx bxs-package'></i>
@@ -107,7 +134,7 @@ if (isset($stmt)) {
                 </a>
             <?php endif; ?>
             
-            <?php if ($_SESSION['rol'] === 'superadmin' || $_SESSION['rol'] === 'administrador') : ?>
+            <?php if ($_SESSION['rol'] === 'superadmin_1' || $_SESSION['rol'] === 'superadmin' || $_SESSION['rol'] === 'administrador') : ?>
                 <a id="" href="ver_usuarios.php" class="tooltip" data-tooltip="Usuarios">
                     <div>
                         <i class='bx bx-user'></i>
@@ -133,6 +160,15 @@ if (isset($stmt)) {
                 </a>
                 <h4>LISTADO DE USUARIOS</h4>
             </div>  
+            
+            <?php if (in_array($_SESSION['rol'] ?? '', ['superadmin','superadmin_1'])): ?>
+                    <div>
+                        <a id="add_cliente"  href="registrar_usuario.php">
+                            <i class='bx bx-plus-circle'></i>
+                            <p>Nuevo Usuario</p>
+                        </a>
+                    </div>
+                <?php endif; ?>
         </section>
 
         <section id="opciones">
@@ -143,6 +179,15 @@ if (isset($stmt)) {
         </section>
 
         <section id="datos">
+            
+            <?php if ($mensaje): ?>
+                <div class="alert alert-info"><?= htmlspecialchars($mensaje) ?></div>
+            <?php endif; ?>
+
+            <?php if ($success_message): ?>
+                <div class="alert alert-success"><?= htmlspecialchars($success_message) ?></div>
+            <?php endif; ?>
+
             <table id="datos_usuario">
                 <thead>
                     <tr>

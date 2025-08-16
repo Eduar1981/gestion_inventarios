@@ -21,6 +21,7 @@ if (!isset($_SESSION['rol']) || ($_SESSION['rol'] !== 'superadmin' && $_SESSION[
     if ($stmt->execute(['contador_usuarios' => $contador_usuarios])) {
         // Mensaje de éxito
         $_SESSION['mensaje'] = "Usuario eliminado exitosamente.";
+        header('Location: ver_usuarios.php');
     } else {
         // Mensaje de error
         $_SESSION['mensaje'] = "Error al eliminar el usuario.";

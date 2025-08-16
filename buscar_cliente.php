@@ -1,4 +1,4 @@
-<?php 
+<?php
 require 'pdo.php';
 
 header('Content-Type: application/json');
@@ -10,9 +10,22 @@ if (isset($_GET['query'])) {
     $query = trim($_GET['query']);
 
     try {
-        $stmt = $pdo->prepare("SELECT documento, nombre, apellido FROM clientes 
-                               WHERE documento LIKE ? OR nombre LIKE ? 
-                               ORDER BY nombre ASC LIMIT 5");
+        $stmt = $pdo->prepare("SELECT 
+            documento,
+            nombre,
+            apellido,
+            correo,
+            celular,
+            tipo_persona,
+            tipo_documento,
+            ciudad AS municipio_id,
+            tributo_id,
+            direccion
+        FROM clientes 
+        WHERE documento LIKE ? OR nombre LIKE ? 
+        ORDER BY nombre ASC 
+        LIMIT 5");
+
         $stmt->execute(["%$query%", "%$query%"]);
         $clientes = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
@@ -28,8 +41,22 @@ if (isset($_GET['documento'])) {
     $documento = $_GET['documento'];
 
     try {
-        $stmt = $pdo->prepare("SELECT documento, nombre, apellido, celular, tipo_persona, tipo_documento, fecha_nacimiento, correo, ciudad, direccion, nom_comercial 
-                               FROM clientes WHERE documento = ? LIMIT 1");
+        $stmt = $pdo->prepare("SELECT 
+            documento,
+            nombre,
+            apellido,
+            celular,
+            tipo_persona,
+            tipo_documento,
+            ciudad AS municipio_id,
+            correo,
+            direccion,
+            tributo_id,
+            nom_comercial
+        FROM clientes 
+        WHERE documento = ? 
+        LIMIT 1");
+
         $stmt->execute([$documento]);
         $cliente = $stmt->fetch(PDO::FETCH_ASSOC);
 

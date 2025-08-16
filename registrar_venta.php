@@ -22,7 +22,6 @@ if (!$documento_cliente) {
     exit;
 }
 
-
 if (!$data) {
     echo json_encode(['error' => 'Error al recibir JSON']);
     exit;
@@ -47,7 +46,63 @@ if (!in_array($_SESSION['rol'], $rolesPermitidos)) {
 }
 
 try {
+    
     $pdo->beginTransaction();
+
+    $documento_cliente = $data['documento_cliente'] ?? null;
+    $nombre_cliente = $data['nombre_cliente'] ?? null;
+    $apellido_cliente = $data['apellido_cliente'] ?? null;
+    $correo_cliente = $data['correo_cliente'] ?? null;
+    $tipo_persona = $data['tipo_persona'] ?? null;
+    $tipo_documento = $data['tipo_documento'] ?? null;
+    $ciudad = $data['municipio_id'] ?? null;
+    $tributo_id = $data['tributo_id'] ?? null;
+    $direccion = $data['direccion'] ?? null;
+    $celular = $data['celular'] ?? null;
+
+    $fecha_nacimiento = $data['fecha_nacimiento'] ?? null;
+    $nombre_comercial = $data['nombre_comercial'] ?? null;
+
+
+    // Verificar si el cliente ya existe (evita duplicados)
+    $stmtVerificar = $pdo->prepare("SELECT 1 FROM clientes WHERE documento = ?");
+    $stmtVerificar->execute([$documento_cliente]);
+
+    if ($stmtVerificar->rowCount() === 0 ) {
+        
+        if ($nombre_cliente && $apellido_cliente && $correo_cliente) {
+            // Insertar cliente nuevo
+            $documento_operador = $_SESSION['documento']; // ya lo tienes desde la sesión
+            $estado = 'activo';
+
+            $stmtInsertCliente = $pdo->prepare("INSERT INTO clientes (
+                `tipo_persona`, `tipo_documento`, `documento`, `nombre`, `apellido`, `fecha_nacimiento`, `celular`, `correo`, `ciudad`, `direccion`, `nom_comercial`, `tributo_id`, `tiempo_registro`, `documento_operador`, `estado`
+            ) VALUES (
+                ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NOW(), ?, ?
+            )");
+
+            $stmtInsertCliente->execute([
+                $tipo_persona,
+                $tipo_documento,
+                $documento_cliente,
+                $nombre_cliente,
+                $apellido_cliente,
+                $fecha_nacimiento ?? null, // Asegúrate de que este campo sea opcional
+                $celular,
+                $correo_cliente,
+                $ciudad,
+                $direccion,
+                $data['nombre_comercial'] ?? null, // Nombre comercial opcional
+                $tributo_id,
+                $documento_operador,
+                $estado
+            ]);
+
+        } else {
+            echo json_encode(['error' => 'Faltan datos para registrar el nuevo cliente.']);
+            exit;
+        }
+    }
 
     function generarNumCredito($pdo) {
         $stmt = $pdo->query("SELECT MAX(num_credito) AS ultimo FROM creditos");
@@ -71,26 +126,144 @@ try {
     $cambio = isset($data['cambio']) ? $data['cambio'] : null;
     $estado_venta = 'activo'; // ✅ Enviar estado = 'activo'
 
+    // === Pago parcial: campos del frontend ===
+    $pago_parcial_activo = !empty($data['pago_parcial_activo']);
+    $p1_monto  = isset($data['pago_parcial_monto']) ? (int)$data['pago_parcial_monto'] : 0;
+    $p1_metodo = isset($data['pago_parcial_metodo']) ? trim($data['pago_parcial_metodo']) : '';
+    $p1_ref    = isset($data['pago_parcial_ref']) ? trim($data['pago_parcial_ref']) : '';
+
+    $p2_monto  = isset($data['pago_resto_monto']) ? (int)$data['pago_resto_monto'] : 0;
+    $p2_metodo = isset($data['pago_resto_metodo']) ? trim($data['pago_resto_metodo']) : '';
+    $p2_ref    = isset($data['pago_resto_ref']) ? trim($data['pago_resto_ref']) : '';
+
+    // === Total de la venta (ya lo calculas más abajo). OJO: validaremos después de calcular $total_venta ===
+
+
      // 🔹 Calcular total sin descuento
-     $total_sin_descuento = array_reduce($productos, function ($total, $p) {
+     // 🔹 Calcular total sin descuento (desde productos)
+    $total_sin_descuento = array_reduce($productos, function ($total, $p) {
         return $total + ($p['cantidad'] * $p['precio']);
     }, 0);
 
+    // 🔹 Descuento (del body)
+    $descuento_valor = isset($data['descuento_en_pesos']) ? floatval($data['descuento_en_pesos']) : 0;
+
+    // 🔹 Redondear todo a pesos (evita decimales “fantasma” usando FLOAT)
+    $total_sin_descuento = round($total_sin_descuento, 0);
+    $descuento_valor     = round($descuento_valor, 0);
+
+    // 🔹 Total final con descuento
+    $total_venta = $total_sin_descuento - $descuento_valor;
+    $total_venta = round($total_venta, 0);
+
+    if ($total_venta <= 0) {
+        throw new Exception("Total a pagar inválido.");
+    }
+
+    // === Validaciones de pago ===
+    if ($pago_parcial_activo) {
+        if (!$p1_metodo || !$p2_metodo) throw new Exception("Debes indicar métodos para ambos pagos.");
+        if ($p1_metodo === $p2_metodo)  throw new Exception("Los métodos del primer pago y del resto deben ser distintos.");
+        if ($p1_monto <= 0)             throw new Exception("El monto del primer pago debe ser mayor a 0.");
+        if ($p1_monto > $total_venta)   throw new Exception("El primer pago no puede superar el total.");
+
+        if (($p1_metodo === 'nequi' || $p1_metodo === 'transferencia') && !$p1_ref) {
+            throw new Exception("Referencia requerida en el primer pago.");
+        }
+        if (($p2_metodo === 'nequi' || $p2_metodo === 'transferencia') && !$p2_ref) {
+            throw new Exception("Referencia requerida en el segundo pago.");
+        }
+
+        // Ajusta el resto si viene distinto
+        if (($p1_monto + $p2_monto) !== $total_venta) {
+            $p2_monto = max(0, $total_venta - $p1_monto);
+        }
+        if (($p1_monto + $p2_monto) !== $total_venta) {
+            throw new Exception("La suma de los pagos no cuadra con el total.");
+        }
+    } else {
+        // Flujo 1 método (tu validación actual)
+        if ($metodo_pago === 'efectivo') {
+            if ($recibido === null) throw new Exception("Falta 'recibido' en efectivo.");
+            if ($recibido < $total_venta) throw new Exception("El monto recibido es inferior al total.");
+            $cambio = $recibido - $total_venta;
+        }
+    }
+
+    // 🔹 Para cabecera de ventas: 'mixto' si hay pago parcial
+    $metodo_para_cabecera = $pago_parcial_activo ? 'mixto' : $metodo_pago;
+
+
+
     // 🔹 Aplicar descuento si existe
-    $descuento_porcentaje = isset($data['descuento_porcentaje']) ? floatval($data['descuento_porcentaje']) : 0;
-    $total_venta = ($descuento_porcentaje > 0) 
-        ? $total_sin_descuento * (1 - ($descuento_porcentaje / 100))  // Aplica el descuento
-        : $total_sin_descuento;  // Si no hay descuento, usa el total normal
+    $descuento_valor = isset($data['descuento_en_pesos']) ? floatval($data['descuento_en_pesos']) : 0; // mal nombre pero usémoslo igual
+    $total_venta = $total_sin_descuento - $descuento_valor;
+
 
     // 🔹 Insertar en la tabla `ventas`
-    $stmt = $pdo->prepare("INSERT INTO ventas (descripcion, total_venta, metodo_pago, documento, tiempo_registro, documento_operador, estado, recibido, cambio) 
-                            VALUES ('Venta de productos', ?, ?, ?, NOW(), ?, ?, ?, ?)");
-    $stmt->execute([$total_venta, $metodo_pago, $documento_cliente, $documento_operador, $estado_venta, $recibido, $cambio]);
+    $metodo_para_cabecera = $pago_parcial_activo ? 'mixto' : $metodo_pago;
+
+    $stmt = $pdo->prepare("INSERT INTO ventas
+    (descripcion, total_venta, descuento_pesos, metodo_pago, documento, tiempo_registro, documento_operador, estado, recibido, cambio)
+    VALUES ('Venta de productos', ?, ?, ?, ?, NOW(), ?, ?, ?, ?)");
+
+    $stmt->execute([
+        $total_venta,                             // total final ya con descuento
+        $descuento_valor,                         // << aquí guardas el descuento total
+        $metodo_para_cabecera,
+        $documento_cliente,
+        $documento_operador,
+        $estado_venta,
+        (!$pago_parcial_activo && $metodo_pago === 'efectivo') ? $recibido : 0,
+        (!$pago_parcial_activo && $metodo_pago === 'efectivo') ? $cambio   : 0
+    ]);
+
+
     $cont_venta = $pdo->lastInsertId();
 
     // 🔹 Insertar productos en `detalle_venta`
-    $stmtDetalle = $pdo->prepare("INSERT INTO detalle_venta (cont_venta, cont_producto, descripcion, cantidad_productos, sub_total, precio_unitario, porcentaje_descuento, tiempo_registro, documento_operador, estado) 
+    $stmtDetalle = $pdo->prepare("INSERT INTO detalle_venta (cont_venta, cont_producto, descripcion, cantidad_productos, sub_total, precio_unitario, descuento_en_pesos, tiempo_registro, documento_operador, estado) 
                                   VALUES (?, ?, ?, ?, ?, ?, ?, NOW(), ?, 'activo')");
+
+                                  // === Insertar pagos ===
+    $sqlPago = "INSERT INTO pagos_venta
+                (cont_venta, metodo, monto, referencia, tiempo_registro, documento_operador, estado)
+                VALUES
+                (:cont_venta, :metodo, :monto, :referencia, NOW(), :operador, 'activo')";
+    $stmtPago = $pdo->prepare($sqlPago);
+
+    if ($pago_parcial_activo) {
+        // Primer tramo
+        $stmtPago->execute([
+            ':cont_venta' => $cont_venta,
+            ':metodo'     => $p1_metodo,
+            ':monto'      => (float)round($p1_monto, 0),
+            ':referencia' => $p1_ref ?: null,
+            ':operador'   => $documento_operador
+        ]);
+        // Segundo tramo (resto)
+        $stmtPago->execute([
+            ':cont_venta' => $cont_venta,
+            ':metodo'     => $p2_metodo,
+            ':monto'      => (float)round($p2_monto, 0),
+            ':referencia' => $p2_ref ?: null,
+            ':operador'   => $documento_operador
+        ]);
+    } else {
+        // Un solo tramo por el total
+        $ref_unica = null;
+        if ($metodo_pago === 'nequi' || $metodo_pago === 'transferencia') {
+            $ref_unica = isset($data['referencia_unica']) ? trim($data['referencia_unica']) : null;
+        }
+        $stmtPago->execute([
+            ':cont_venta' => $cont_venta,
+            ':metodo'     => $metodo_pago,
+            ':monto'      => (float)round($total_venta, 0),
+            ':referencia' => $ref_unica,
+            ':operador'   => $documento_operador
+        ]);
+    }
+
 
     foreach ($productos as $producto) {
         if (!isset($producto['cont_producto'])) {
@@ -104,7 +277,7 @@ try {
             $producto['cantidad'],
             $producto['cantidad'] * $producto['precio'], // ✅ subtotal
             $producto['precio'],
-            $data['descuento_porcentaje'],
+            $data['descuento_en_pesos'],
             $documento_operador
         ]);
 
@@ -162,4 +335,7 @@ try {
     $pdo->rollBack();
     echo json_encode(['error' => 'Error en la transacción: ' . $e->getMessage()]);
 }
+
+require_once 'factus/enviar_factura_factus.php';
+
 ?>

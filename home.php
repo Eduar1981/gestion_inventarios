@@ -3,6 +3,9 @@
 require 'pdo.php';
 
 session_start();
+/* echo '<pre>';
+print_r($_SESSION);
+echo '</pre>'; */
 
 // Asegurar autenticación del usuario
 if (!isset($_SESSION['documento'])) {
@@ -11,6 +14,10 @@ if (!isset($_SESSION['documento'])) {
 }
 
 $rol_usuario = $_SESSION['rol'] ?? NULL;
+
+// 🔔 Leer y limpiar el flash
+$success_message = $_SESSION['success_message'] ?? null;
+unset($_SESSION['success_message']);
 
 // 📌 Consulta de ventas del día
 $sql_dia = "SELECT SUM(total_venta) AS total FROM ventas WHERE DATE(tiempo_registro) = CURDATE() AND estado = 'activo'";
@@ -46,6 +53,7 @@ $total_mes = $pdo->query($sql_mes)->fetch(PDO::FETCH_ASSOC)['total'] ?? 0;
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <link href="https://unpkg.com/boxicons@2.1.4/css/boxicons.min.css" rel="stylesheet">
+    <link href="https://cdn.lineicons.com/5.0/lineicons.css" rel="stylesheet">
     <script src="js/menu.js"></script>
     <link rel="stylesheet" href="style/css/menu.css">
     <link rel="stylesheet" href="style/css/home.css">
@@ -54,6 +62,12 @@ $total_mes = $pdo->query($sql_mes)->fetch(PDO::FETCH_ASSOC)['total'] ?? 0;
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
     
     <title>Document</title>
+
+    <style>
+        .alert{padding:12px 16px;border-radius:8px;margin:12px 16px;font-weight:600}
+        .alert.success{background:#e8f7ee;border:1px solid #3bb27333;color:#2e7d32}
+    </style>
+
 </head>
 <body>
 
@@ -66,12 +80,15 @@ $total_mes = $pdo->query($sql_mes)->fetch(PDO::FETCH_ASSOC)['total'] ?? 0;
             <i class='bx bx-menu' id="menu"></i>
         </div>
         <div class="options">
-            <a id="" href="ver_ventas.php" class="tooltip" data-tooltip="Ventas">
-                <div>
-                    <i class='bx bx-receipt'></i>
-                    <span class="option">Ventas</span>
-                </div>
-            </a>
+
+            <?php if ($_SESSION['rol'] === 'superadmin_1' || $_SESSION['rol'] === 'superadmin' || $_SESSION['rol'] === 'administrador' || $_SESSION['rol'] === 'vendedor') : ?>
+                <a id="" href="ver_ventas.php" class="tooltip" data-tooltip="Ventas">
+                    <div>
+                        <i class='bx bx-receipt'></i>
+                        <span class="option">Ventas</span>
+                    </div>
+                </a>
+            <?php endif; ?>
 
             <a id="" href="ver_productos.php" class="tooltip" data-tooltip="Productos">
                 <div>
@@ -87,14 +104,16 @@ $total_mes = $pdo->query($sql_mes)->fetch(PDO::FETCH_ASSOC)['total'] ?? 0;
                 </div>
             </a>
 
-            <a id="" href="ver_clientes.php" class="tooltip" data-tooltip="Clientes">
-                <div>
-                    <i class='bx bx-group'></i>
-                    <span class="option">Clientes</span>
-                </div>
-            </a>
+            <?php if ($_SESSION['rol'] === 'superadmin_1' || $_SESSION['rol'] === 'superadmin' || $_SESSION['rol'] === 'administrador' || $_SESSION['rol'] === 'vendedor') : ?>
+                <a id="" href="ver_clientes.php" class="tooltip" data-tooltip="Clientes">
+                    <div>
+                        <i class='bx bx-group'></i>
+                        <span class="option">Clientes</span>
+                    </div>
+                </a>
+            <?php endif; ?>
 
-            <?php if ($_SESSION['rol'] === 'superadmin' || $_SESSION['rol'] === 'administrador') : ?>
+           <!--  <?php if ($_SESSION['rol'] === 'superadmin_1' || $_SESSION['rol'] === 'superadmin' || $_SESSION['rol'] === 'administrador') : ?>
                 <a id="" href="ver_creditos.php" class="tooltip" data-tooltip="Creditos">
                     <div>
                         <i class='bx bx-wallet'></i>
@@ -103,7 +122,16 @@ $total_mes = $pdo->query($sql_mes)->fetch(PDO::FETCH_ASSOC)['total'] ?? 0;
                 </a>
             <?php endif; ?>
 
-            <?php if ($_SESSION['rol'] === 'superadmin' || $_SESSION['rol'] === 'administrador') : ?>
+            <?php if ($_SESSION['rol'] === 'superadmin_1' || $_SESSION['rol'] === 'superadmin' || $_SESSION['rol'] === 'administrador') : ?>
+                <a id="" href="ver_abonos.php" class="tooltip" data-tooltip="Abonos">
+                    <div>
+                        <i class="lni lni-dollar-circle"></i>
+                        <span class="option">Abonos</span>
+                    </div>
+                </a>
+            <?php endif; ?> -->
+
+            <?php if ($_SESSION['rol'] === 'superadmin_1' || $_SESSION['rol'] === 'superadmin' || $_SESSION['rol'] === 'administrador') : ?>
                 <a id="" href="ver_compras_proveedores.php" class="tooltip" data-tooltip="Compras">
                     <div>
                         <i class='bx bxs-package'></i>
@@ -112,7 +140,7 @@ $total_mes = $pdo->query($sql_mes)->fetch(PDO::FETCH_ASSOC)['total'] ?? 0;
                 </a>
             <?php endif; ?>
 
-            <?php if ($_SESSION['rol'] === 'superadmin' || $_SESSION['rol'] === 'administrador') : ?>
+            <?php if ($_SESSION['rol'] === 'superadmin_1' || $_SESSION['rol'] === 'superadmin' || $_SESSION['rol'] === 'administrador') : ?>
                 <a id="" href="ver_proveedores.php" class="tooltip" data-tooltip="Proveedores">
                     <div>
                         <i class='bx bxs-truck'></i>
@@ -121,7 +149,7 @@ $total_mes = $pdo->query($sql_mes)->fetch(PDO::FETCH_ASSOC)['total'] ?? 0;
                 </a>
             <?php endif; ?>
             
-            <?php if ($_SESSION['rol'] === 'superadmin' || $_SESSION['rol'] === 'administrador') : ?>
+            <?php if ($_SESSION['rol'] === 'superadmin_1' || $_SESSION['rol'] === 'superadmin' || $_SESSION['rol'] === 'administrador') : ?>
                 <a id="" href="ver_usuarios.php" class="tooltip" data-tooltip="Usuarios">
                     <div>
                         <i class='bx bx-user'></i>
@@ -141,14 +169,21 @@ $total_mes = $pdo->query($sql_mes)->fetch(PDO::FETCH_ASSOC)['total'] ?? 0;
     
 
     <main id="inicio">
+
         <div id="nombre">
             <h3>Hola, <?php echo ($_SESSION['user_name']); ?></h3>
         </div>
-        
+
+        <?php if (!empty($success_message)): ?>
+            <div class="alert success">
+                <?= htmlspecialchars($success_message) ?>
+            </div>
+        <?php endif; ?>
+
         <div class="content">
             <div class="card-container">
                 <div class="content-card" id="new_venta">
-                    <div class="card" id="vender" onclick="window.location.href='carrito.html'">
+                    <div class="card" id="vender" onclick="window.location.href='carrito.php'">
                         <h3>🛒 Nueva Venta</h3>
                     </div>
                 </div>
@@ -188,21 +223,24 @@ $total_mes = $pdo->query($sql_mes)->fetch(PDO::FETCH_ASSOC)['total'] ?? 0;
                 <!-- 📌 Tarjetas de productos más vendidos -->
                 
             </div>
-        </div>
-        <!-- 📌 Contenedor para mostrar ventas por período -->
-        <div id="detalles-productos" style="display: none;">
-            <span id="cerrar-productos" style="position: absolute; top: 0px; right: 10px; cursor: pointer; font-size: 28px;">&times;</span>
-            <h3 id="titulo-productos">Ventas por Período</h3>
-            <div id="contenido-productos"></div>
-        </div>
+
+             <!-- 📌 Contenedor para mostrar ventas por período -->
+            <!-- <div id="detalles-productos" style="display: none;">
+                <span id="cerrar-productos" style="position: absolute; top: 0px; right: 10px; cursor: pointer; font-size: 28px;">&times;</span>
+                <h3 id="titulo-productos">Ventas por Período</h3>
+                <div id="contenido-productos"></div>
+            </div>  -->
 
 
-        <!-- 📌 Contenedor para mostrar productos más vendidos -->
-        <div id="detalles-productos" style="display: none; padding: 20px; border: 1px solid #ccc; margin-top: 20px; position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); background: white; width: 50%; box-shadow: 2px 2px 10px rgba(0,0,0,0.1); z-index: 1000;">
-            <span id="cerrar-productos" style="position: absolute; top: 5px; right: 10px; cursor: pointer; font-size: 20px;">&times;</span>
-            <h3 id="titulo-productos">Productos Más Vendidos</h3>
-            <div id="contenido-productos"></div>
+            <!-- 📌 Contenedor para mostrar productos más vendidos -->
+            <div id="detalles-productos" style="display: none; padding: 20px; border: 1px solid #ccc; margin-top: 20px; position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); background: white; width: 50%; box-shadow: 2px 2px 10px rgba(0,0,0,0.1); z-index: 1000;">
+                <span id="cerrar-productos" style="position: absolute; top: 5px; right: 10px; cursor: pointer; font-size: 20px;">&times;</span>
+                <h3 id="titulo-productos">Productos Más Vendidos</h3>
+                <div id="contenido-productos"></div>
+            </div>
+            
         </div>
+       
 
 
     </main>

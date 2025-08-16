@@ -23,7 +23,8 @@
                     $('#fecha_nacimiento').text(cliente.fecha_nacimiento);
                     $('#ciudad').text(cliente.ciudad);
                     $('#direccion').text(cliente.direccion);
-                    $('#nom_comercial').text(cliente.nom_comercial);
+                    $('#nom_comercial').text(cliente.nom_comercial || 'Sin información');
+
                     
                     $('#modalCliente').show();
                 }

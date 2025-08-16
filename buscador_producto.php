@@ -35,7 +35,7 @@ if (isset($_GET['autocomplete'])) {
     if ($productoDetalles) {
         echo json_encode(['producto' => $productoDetalles]);
     } else {
-        echo json_encode(['error' => 'No se encontró la finca.']);
+        echo json_encode(['error' => 'No se encontró el producto.']);
     }
     exit;
 }
